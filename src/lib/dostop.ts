@@ -10,6 +10,8 @@ export type Uporabnik = {
   vse: boolean;
   strani: string[];
   zadnji_obisk: string | null;
+  /** Super Admin v FinOS: vedno vse strani (migracija 045), kljukice so zaklenjene. */
+  superAdmin: boolean;
 };
 
 export const NASTAVITVE_HREF = "/podatki/nastavitve";
@@ -50,6 +52,13 @@ export async function naloziMojDostop(): Promise<Dostop> {
   return new Dostop(u.vse, u.strani ?? []);
 }
 
+/** Super Admini iz FinOS; prazno, dokler migracija 045 ni zagnana. */
+async function naloziSuperAdmine(): Promise<Set<string>> {
+  const { data, error } = await getSupabase().rpc("fp_super_admini");
+  if (error && error.code !== "PGRST202" && error.code !== "42883") throw new Error(error.message);
+  return new Set((data ?? []) as string[]);
+}
+
 export async function naloziUporabnike(): Promise<Uporabnik[]> {
   const { data, error } = await getSupabase()
     .from("fp_uporabniki")
@@ -57,13 +66,14 @@ export async function naloziUporabnike(): Promise<Uporabnik[]> {
     .eq("visible", true)
     .order("email");
   if (error) throw new Error(error.message);
-  return (data ?? []) as Uporabnik[];
+  const superAdmini = await naloziSuperAdmine();
+  return ((data ?? []) as Omit<Uporabnik, "superAdmin">[]).map((u) => ({ ...u, superAdmin: superAdmini.has(u.user_id) }));
 }
 
-export async function nastaviDostop(u: Pick<Uporabnik, "user_id" | "vse" | "strani">): Promise<Uporabnik> {
+export async function nastaviDostop(u: Pick<Uporabnik, "user_id" | "vse" | "strani">): Promise<Omit<Uporabnik, "superAdmin">> {
   const { data, error } = await getSupabase().rpc("fp_nastavi_dostop", { p_user: u.user_id, p_vse: u.vse, p_strani: u.strani });
   if (error) throw new Error(error.message);
-  return data as Uporabnik;
+  return data as Omit<Uporabnik, "superAdmin">;
 }
 
 /** Vse strani iz menija (stolpci tabele dostopa), z modulom in razdelkom. */

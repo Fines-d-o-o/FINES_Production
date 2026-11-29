@@ -9,6 +9,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "43.02",
+    datum: "29. 11. 2026",
+    spremembe: [
+      "Izhod odjavi uporabnika in pokaže prijavno okno; zavihka brskalnika ne zapre več.",
+      "Super Admin iz FinOS vidi vse strani ne glede na Dostop uporabnikov; v tabeli ima oznako Super Admin in zaklenjene kljukice. Potrebna migracija 045_super_admin.sql.",
+    ],
+  },
+  {
     verzija: "43.01",
     datum: "26. 11. 2026",
     spremembe: [

@@ -121,9 +121,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (!lahkoZapustim()) return;
     // Odjava bi prekinila objavo na FIN:TV, ki teče v ozadju
     if (!lahkoPrekinemTv()) return;
-    // Odjava -> aplikacija pokaže prijavno okno; zavihek se zapre, če ga je odprla skripta.
+    // Odjava -> aplikacija pokaže prijavno okno (zavihek ostane odprt).
     await odjava();
-    window.close();
   }
 
   // Brez prijave aplikacija pokaže samo prijavno okno (podatke ščiti tudi RLS v bazi).
@@ -195,7 +194,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="hidden text-xs text-ink-500 md:inline" title="Prijavljeni uporabnik">
                 {seja?.user.email}
               </span>
-              <Button hint="Odjavi se in zapri aplikacijo" variant="primary" icon={LogOut} onClick={exitApp} className="max-sm:w-10 max-sm:shrink-0 max-sm:px-0">
+              <Button hint="Odjavi se iz aplikacije" variant="primary" icon={LogOut} onClick={exitApp} className="max-sm:w-10 max-sm:shrink-0 max-sm:px-0">
                 <span className="hidden sm:inline">Izhod</span>
               </Button>
             </div>
