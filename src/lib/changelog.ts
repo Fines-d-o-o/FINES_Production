@@ -9,6 +9,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "44.01",
+    datum: "30. 11. 2026",
+    spremembe: [
+      "Pripravljenost materiala: nov zavihek »Dobavni rok«. Izbereš izdelek (ident ali naziv) in število kosov, naloži se kosovnica kot drevo s statusom materiala: prosta zaloga, proste dobave (naročilo, rok), ni naročeno. Sestav (polizdelek) najprej pokrije prosta zaloga, ostanek se razbije na komponente. Na vrhu piše, kdaj je material kompleten.",
+      "Novo naročilo dobi samo material, ki ga ne potrebujejo krovni nalogi v delovnem planu. Če bi moral vzeti rezerviran material, opozorilo našteje prizadete krovne naloge (najprej tiste, ki so v planu najkasneje) s količino in začetkom v planu.",
+      "Če je za izdelek aktiven nalog, Dobavni rok pokaže material z naloga, ki ga v kosovnici ni (kosovnica morda ni popolna). Brez kosovnice javi, da je ni našlo.",
+      "Iskalnik identa (šifra ali naziv) je enoten za Dobavni rok, Višek materiala in Primerjavo kosovnic.",
+    ],
+  },
+  {
     verzija: "43.02",
     datum: "29. 11. 2026",
     spremembe: [

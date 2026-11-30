@@ -1,9 +1,9 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ChevronDown, ChevronRight, ChevronUp, ClipboardList, Columns3, ListOrdered, RotateCcw } from "lucide-react";
+import { AlertTriangle, CalendarClock, ChevronDown, ChevronRight, ChevronUp, ClipboardList, Columns3, ListOrdered, RotateCcw } from "lucide-react";
 import { formatShort, todayWorkday, type IsoDate } from "@/lib/dates";
-import { KRATKA_VRSTA_ROKA, OPIS_VRSTE_ROKA, type Dobava, type VrstaRoka } from "@/lib/dobave";
+import type { Dobava } from "@/lib/dobave";
 import { privzeteIzlocene, skupinaSKlasifikatom } from "@/lib/doizdaja";
 import { ujemaIskanje } from "@/lib/iskanje";
 import {
@@ -36,10 +36,9 @@ import { NAZIV_ODDELKA } from "@/lib/tvStanje";
 import { resetirajVrstniRed, shraniVrstniRed } from "@/lib/materialVrstniRed";
 import { kratkoIme } from "@/lib/prioritete";
 import { tvIzpisiPripravljenosti } from "@/lib/tvIzpisi";
-import { formatNum } from "@/lib/stevila";
 import { supabaseConfigured } from "@/lib/supabase";
 import { Button } from "@/components/ui/Button";
-import { FilterKartica, type KarticaBarva } from "@/components/ui/FilterKartica";
+import { FilterKartica } from "@/components/ui/FilterKartica";
 import { FilterIskanje, FilterPolje, FilterPreklopnik, FilterVrstica } from "@/components/ui/Filtri";
 import { Izvoz, type IzvozFormat } from "@/components/ui/Izvoz";
 import { Modal } from "@/components/ui/Modal";
@@ -51,8 +50,10 @@ import { Zavihki } from "@/components/ui/Zavihki";
 import { PodatkiVir } from "@/components/PodatkiVir";
 import { usePoSyncu } from "@/components/SyncProvider";
 import { TvPovezava } from "@/components/TvPovezava";
+import { DobavniRok } from "./DobavniRok";
+import { BARVA, HINT_STANJA, VrstaRokaZnak, Znacka, datumTxt, kol } from "./pripravljenostZnacke";
 
-type Pogled = "nalogi" | "material";
+type Pogled = "nalogi" | "material" | "dobavni";
 type Obseg = "plan" | "vsi";
 
 const NASTAVITVE_KLJUC = "pripravljenost-materiala";
@@ -77,54 +78,7 @@ function preberiShranjeno(): Shranjeno {
   }
 }
 
-const BARVA: Record<StanjeMateriala, KarticaBarva & { znacka: string; besedilo: string }> = {
-  ni_naroceno: {
-    trak: "bg-nok-500",
-    aktivna: "border-nok-500 bg-nok-50",
-    ikona: "text-nok-500",
-    znacka: "bg-nok-500 text-white",
-    besedilo: "text-nok-600",
-  },
-  prepozno: {
-    trak: "bg-fines-500",
-    aktivna: "border-fines-500 bg-fines-50",
-    ikona: "text-fines-500",
-    znacka: "bg-fines-500 text-white",
-    besedilo: "text-fines-600",
-  },
-  zapadel: {
-    trak: "bg-warn-500",
-    aktivna: "border-warn-500 bg-warn-50",
-    ikona: "text-warn-500",
-    znacka: "bg-warn-400 text-ink-900",
-    besedilo: "text-warn-700",
-  },
-  pride: {
-    trak: "bg-sync-500",
-    aktivna: "border-sync-500 bg-sync-50",
-    ikona: "text-sync-500",
-    znacka: "bg-sync-500 text-white",
-    besedilo: "text-sync-600",
-  },
-  zaloga: {
-    trak: "bg-ok-500",
-    aktivna: "border-ok-500 bg-ok-50",
-    ikona: "text-ok-500",
-    znacka: "bg-ok-500 text-white",
-    besedilo: "text-ok-600",
-  },
-};
 
-const HINT_STANJA: Record<StanjeMateriala, string> = {
-  ni_naroceno: "Del materiala ni na zalogi in ni naročen",
-  prepozno: "Dobava pride po začetku v planu",
-  zapadel: "Rok dobave je mimo, material še ni prevzet",
-  pride: "Material pride pred začetkom v planu",
-  zaloga: "Ves material je na zalogi",
-};
-
-
-const datumTxt = (d: IsoDate | null) => (d ? formatShort(d) : "–");
 
 /** Stolpec "Pride": rok dobave iz naročila; če je že mimo, rdeče "zamuja" (material še ni prevzet). */
 function PrideCelica({ v, danes }: { v: VrsticaPotrebe; danes: IsoDate }) {
@@ -144,7 +98,6 @@ function PrideCelica({ v, danes }: { v: VrsticaPotrebe; danes: IsoDate }) {
     );
   return <span>{formatShort(v.rokDobave)}</span>;
 }
-const kol = (n: number) => formatNum(Math.round(n * 1000) / 1000);
 
 type Podatki = PodatkiPripravljenosti;
 const pridobiPodatke = naloziPodatkePripravljenosti;
@@ -418,7 +371,11 @@ function PripravljenostInner() {
           </p>
         </div>
         <div className="flex w-full items-stretch gap-3 sm:w-auto">
-          <PodatkiVir kljuci={["izdaje", "material", "dobave", "nalogi"]} />
+          <PodatkiVir
+            kljuci={
+              nast.pogled === "dobavni" ? ["izdaje", "material", "dobave", "nalogi", "kosovnice", "identi"] : ["izdaje", "material", "dobave", "nalogi"]
+            }
+          />
           <TvPovezava izpisi={tvIzpisiPripravljenosti((o) => NAZIV_ODDELKA[o])} />
         </div>
       </div>
@@ -442,23 +399,25 @@ function PripravljenostInner() {
         </WarningText>
       )}
 
-      {/* ============ KARTICE STANJ ============ */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {STANJA.map((s) => {
-          const aktivna = nast.stanja.includes(s);
-          return (
-            <FilterKartica
-              key={s}
-              aktivna={aktivna}
-              onClick={() => spremeni({ stanja: aktivna ? nast.stanja.filter((x) => x !== s) : [...nast.stanja, s] })}
-              hint={`${aktivna ? "Skrij" : "Prikaži"}: ${HINT_STANJA[s].toLowerCase()}`}
-              barva={BARVA[s]}
-              naslov={OPIS_STANJA_MAT[s]}
-              podnaslov={`${stevilo(s)} ${nast.pogled === "nalogi" ? "krovnih" : "materialov"}`}
-            />
-          );
-        })}
-      </div>
+      {/* ============ KARTICE STANJ (ne pri Dobavnem roku) ============ */}
+      {nast.pogled !== "dobavni" && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {STANJA.map((s) => {
+            const aktivna = nast.stanja.includes(s);
+            return (
+              <FilterKartica
+                key={s}
+                aktivna={aktivna}
+                onClick={() => spremeni({ stanja: aktivna ? nast.stanja.filter((x) => x !== s) : [...nast.stanja, s] })}
+                hint={`${aktivna ? "Skrij" : "Prikaži"}: ${HINT_STANJA[s].toLowerCase()}`}
+                barva={BARVA[s]}
+                naslov={OPIS_STANJA_MAT[s]}
+                podnaslov={`${stevilo(s)} ${nast.pogled === "nalogi" ? "krovnih" : "materialov"}`}
+              />
+            );
+          })}
+        </div>
+      )}
 
       {/* ============ ZAVIHKI + FILTRI ============ */}
       <div>
@@ -469,72 +428,86 @@ function PripravljenostInner() {
           zavihki={[
             { koda: "nalogi", label: "Po nalogih", icon: ClipboardList, hint: "Krovni nalogi in njihov manjkajoč material" },
             { koda: "material", label: "Po materialu", icon: Columns3, hint: "Manjkajoč material in nalogi, ki ga čakajo" },
+            { koda: "dobavni", label: "Dobavni rok", icon: CalendarClock, hint: "Ali je material za dodatno naročilo izdelka" },
           ]}
         />
-        <div className="fp-card flex flex-col gap-3 rounded-tl-none p-3 sm:p-4">
-          <FilterVrstica>
-            <FilterIskanje
-              value={iskanje}
-              onChange={setIskanje}
-              placeholder="Krovni, nalog, ident, material, dobavitelj ..."
-              hint="Išči po nalogu, materialu ali dobavitelju"
+        {nast.pogled === "dobavni" ? (
+          <div className="flex flex-col gap-4">
+            <DobavniRok
+              podatki={podatki}
+              danes={danes}
+              izlocene={izlocene}
+              skupine={skupine}
+              klasifikati={klasifikati}
+              onIzlocene={(v) => spremeni({ izlocene: v })}
             />
-            <FilterPreklopnik
-              label="Nalogi"
-              value={nast.obseg}
-              onChange={(obseg) => spremeni({ obseg })}
-              options={[
-                { value: "plan", label: "V delovnem planu", hint: "Samo nalogi, postavljeni v delovni plan", stevilo: vPlanu },
-                { value: "vsi", label: "Vsi aktivni", hint: "Vsi aktivni nalogi iz izvoza izdaj", stevilo: rezultat.krovni.length },
-              ]}
-            />
-            <div className="w-full sm:w-64">
-              <MultiSelect
-                label="Ne štej materiala"
-                options={skupine}
-                oznaka={(s) => skupinaSKlasifikatom(s, klasifikati)}
-                value={izlocene}
-                onChange={(v) => spremeni({ izlocene: v })}
-                hint="Skupine materiala, ki se ne preverjajo"
-                info={
-                  <>
-                    <b>Izbrane skupine</b> se ne preverjajo: njihov material ne vpliva na stanje krovnega in ne zasede zaloge ali dobav.
-                    Privzeto iste kot pri doizdaji (pločevina se izda prej za razrez, polizdelke izdela proizvodnja).
-                    <br />
-                    <b>Neizbrane</b> se preverjajo kot ves ostali material.
-                  </>
-                }
+          </div>
+        ) : (
+          <div className="fp-card flex flex-col gap-3 rounded-tl-none p-3 sm:p-4">
+            <FilterVrstica>
+              <FilterIskanje
+                value={iskanje}
+                onChange={setIskanje}
+                placeholder="Krovni, nalog, ident, material, dobavitelj ..."
+                hint="Išči po nalogu, materialu ali dobavitelju"
               />
-            </div>
-            <FilterPolje label="Prikaz">
-              <Button
-                hint="Ponastavi filtre in nastavitve na privzete"
-                variant="neutral"
-                onClick={() => {
-                  setIskanje("");
-                  spremeni({ obseg: "plan", stanja: PRIVZETA_STANJA, izlocene: null });
-                }}
-              >
-                Ponastavi filtre
-              </Button>
-            </FilterPolje>
-            <Izvoz
-              key={nast.pogled}
-              className="ml-auto"
-              spomin={`pripravljenost-${nast.pogled}`}
-              formati={nast.pogled === "nalogi" ? formatiNalogov : formatiMateriala}
-            />
-          </FilterVrstica>
-          <p className="text-xs text-ink-500">
-            Zaloga matičnega skladišča in odprta naročila se razdelijo po vrstnem redu nalogov: najprej po začetku v delovnem planu,
-            znotraj krovnega po najzgodnejši odpremi naloga (kot pri Zamudah dobav; nalogi brez odpreme zadnji) ali po ročnem vrstnem
-            redu (Prioritete za material). Zaloga ostalih skladišč se ne šteje. Rok dobave: potrjen → želeni → predviden.
-          </p>
-        </div>
+              <FilterPreklopnik
+                label="Nalogi"
+                value={nast.obseg}
+                onChange={(obseg) => spremeni({ obseg })}
+                options={[
+                  { value: "plan", label: "V delovnem planu", hint: "Samo nalogi, postavljeni v delovni plan", stevilo: vPlanu },
+                  { value: "vsi", label: "Vsi aktivni", hint: "Vsi aktivni nalogi iz izvoza izdaj", stevilo: rezultat.krovni.length },
+                ]}
+              />
+              <div className="w-full sm:w-64">
+                <MultiSelect
+                  label="Ne štej materiala"
+                  options={skupine}
+                  oznaka={(s) => skupinaSKlasifikatom(s, klasifikati)}
+                  value={izlocene}
+                  onChange={(v) => spremeni({ izlocene: v })}
+                  hint="Skupine materiala, ki se ne preverjajo"
+                  info={
+                    <>
+                      <b>Izbrane skupine</b> se ne preverjajo: njihov material ne vpliva na stanje krovnega in ne zasede zaloge ali dobav.
+                      Privzeto iste kot pri doizdaji (pločevina se izda prej za razrez, polizdelke izdela proizvodnja).
+                      <br />
+                      <b>Neizbrane</b> se preverjajo kot ves ostali material.
+                    </>
+                  }
+                />
+              </div>
+              <FilterPolje label="Prikaz">
+                <Button
+                  hint="Ponastavi filtre in nastavitve na privzete"
+                  variant="neutral"
+                  onClick={() => {
+                    setIskanje("");
+                    spremeni({ obseg: "plan", stanja: PRIVZETA_STANJA, izlocene: null });
+                  }}
+                >
+                  Ponastavi filtre
+                </Button>
+              </FilterPolje>
+              <Izvoz
+                key={nast.pogled}
+                className="ml-auto"
+                spomin={`pripravljenost-${nast.pogled}`}
+                formati={nast.pogled === "nalogi" ? formatiNalogov : formatiMateriala}
+              />
+            </FilterVrstica>
+            <p className="text-xs text-ink-500">
+              Zaloga matičnega skladišča in odprta naročila se razdelijo po vrstnem redu nalogov: najprej po začetku v delovnem planu,
+              znotraj krovnega po najzgodnejši odpremi naloga (kot pri Zamudah dobav; nalogi brez odpreme zadnji) ali po ročnem vrstnem
+              redu (Prioritete za material). Zaloga ostalih skladišč se ne šteje. Rok dobave: potrjen → želeni → predviden.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* ============ VSEBINA ============ */}
-      {nast.pogled === "nalogi" ? (
+      {nast.pogled === "dobavni" ? null : nast.pogled === "nalogi" ? (
         <PoNalogih krovni={prikazaniKrovni} mesto={mesto} danes={danes} izvoz={izvozKrovnega} prioritete={prioritete} />
       ) : (
         <PoMaterialu material={prikazaniMaterial} danes={danes} />
@@ -547,14 +520,6 @@ function PripravljenostInner() {
 // ZNAČKE
 // =====================================================================
 
-function Znacka({ stanje }: { stanje: StanjeMateriala }) {
-  return (
-    <span title={HINT_STANJA[stanje]} className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${BARVA[stanje].znacka}`}>
-      {OPIS_STANJA_MAT[stanje]}
-    </span>
-  );
-}
-
 function Rezerva({ dni }: { dni: number | null }) {
   if (dni === null) return <span className="text-ink-400">–</span>;
   const barva = dni < 0 ? "text-nok-600" : dni <= 2 ? "text-warn-700" : "text-ok-600";
@@ -564,18 +529,6 @@ function Rezerva({ dni }: { dni: number | null }) {
       title={dni < 0 ? `Material pride ${-dni} dni po začetku v planu` : `Material je v hiši ${dni} dni pred začetkom`}
     >
       {dni > 0 ? `+${dni}` : dni} dni
-    </span>
-  );
-}
-
-function VrstaRokaZnak({ vrsta }: { vrsta: VrstaRoka | null }) {
-  if (!vrsta) return <span className="text-xs text-nok-600">brez roka</span>;
-  return (
-    <span
-      title={OPIS_VRSTE_ROKA[vrsta]}
-      className={`rounded px-1 text-[11px] font-semibold ${vrsta === "potrjen" ? "bg-ok-50 text-ok-600" : "bg-ink-100 text-ink-600"}`}
-    >
-      {KRATKA_VRSTA_ROKA[vrsta]}
     </span>
   );
 }

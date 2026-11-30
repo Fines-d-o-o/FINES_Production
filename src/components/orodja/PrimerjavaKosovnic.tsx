@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, ChevronUp, GitCompareArrows, Minus, Plus } from "lucide-react";
 import { aktivenIdent, lokalniPredogled, materialniPlan, naloziIdente, naloziKosovnico, primerjajStrukturo, type Ident, type Vozlisce, type ZalogaKosa } from "@/lib/kosovnice";
 import { naloziMaterial } from "@/lib/material";
@@ -11,45 +11,17 @@ import { supabaseConfigured } from "@/lib/supabase";
 import { useSync } from "@/components/SyncProvider";
 import { PodatkiVir } from "@/components/PodatkiVir";
 import { Button, IconButton } from "@/components/ui/Button";
-import { FilterCheckbox, FilterIskanje, FilterIzbira, FilterPolje, FilterPreklopnik, FilterVrstica } from "@/components/ui/Filtri";
+import { FilterCheckbox, FilterIskanje, FilterIzbira, FilterPreklopnik, FilterVrstica } from "@/components/ui/Filtri";
 import { ConfigMissing, ErrorText, Loading, WarningText } from "@/components/ui/Notice";
 import { SortTh, TabelaOkvir, useRazvrscanje } from "@/components/ui/Tabela";
 import { Izvoz } from "@/components/ui/Izvoz";
+import { IzbiraIskanje, type Moznost } from "@/components/ui/IzbiraIskanje";
 import { PredelavaKosovnic } from "./PredelavaKosovnic";
 
 function IzbiraIdenta({ identi, value, onChange }: { identi: Ident[]; value: string; onChange: (v: string) => void }) {
-  const [odprt, setOdprt] = useState(false), [iskanje, setIskanje] = useState("");
-  const [aktivni, setAktivni] = useState(0);
-  const ref = useRef<HTMLDivElement>(null);
-  const id = useId();
-  const zadetki = useMemo(() => identi.filter(i => ujemaIskanje(iskanje, [i.sifra, i.naziv, i.risp_sifra])), [identi, iskanje]);
-  const vidni = zadetki.slice(0, 100);
-  useEffect(() => {
-    if (!odprt) return;
-    const zapri = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOdprt(false); };
-    document.addEventListener("mousedown", zapri);
-    return () => document.removeEventListener("mousedown", zapri);
-  }, [odprt]);
+  const moznosti = useMemo<Moznost[]>(() => identi.map(i => ({ kljuc: i.sifra, naslov: `${i.sifra} · ${i.naziv ?? ""}`, podnaslov: i.status ?? "Brez statusa", iskanje: [i.sifra, i.naziv, i.risp_sifra] })), [identi]);
   const izbran = identi.find(i => i.sifra === value);
-  function izberi(sifra: string) { onChange(sifra); setOdprt(false); setIskanje(""); }
-  return <div ref={ref} className="relative min-w-0 flex-1">
-    <FilterPolje label="Ident / proizvodna šifra">
-      <button type="button" title="Izberi ident z iskanjem po nazivu" aria-haspopup="listbox" aria-expanded={odprt} onClick={() => { setOdprt(!odprt); setAktivni(0); }} className="flex h-10 w-full items-center gap-2 rounded-lg border border-ink-200 bg-white px-3 text-left text-sm">
-        <span className="min-w-0 flex-1 truncate">{value ? `${value} · ${izbran?.naziv ?? ""}` : "Izberi ident ..."}</span><ChevronDown className="h-4 w-4 shrink-0" />
-      </button>
-    </FilterPolje>
-    {odprt && <div className="absolute z-30 mt-1 w-full rounded-lg border border-ink-200 bg-white p-2 shadow-lg" onKeyDown={e => { if (e.key === "Escape") { setOdprt(false); e.stopPropagation(); } }}>
-      <input autoFocus role="combobox" aria-label="Išči ident" aria-expanded={true} aria-controls={`${id}-seznam`} aria-activedescendant={vidni[aktivni] ? `${id}-${aktivni}` : undefined} title="Išči proizvodno šifro ali naziv identa" value={iskanje} onChange={e => { setIskanje(e.target.value); setAktivni(0); }} onKeyDown={e => {
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = Math.max(0, Math.min(vidni.length - 1, aktivni + (e.key === "ArrowDown" ? 1 : -1))); setAktivni(n); document.getElementById(`${id}-${n}`)?.scrollIntoView({ block: "nearest" }); }
-        if (e.key === "Enter" && vidni[aktivni]) { e.preventDefault(); izberi(vidni[aktivni].sifra); }
-      }} placeholder="Šifra ali naziv ..." className="mb-2 h-10 w-full rounded-lg border border-ink-200 px-3 text-sm focus:outline-fines-500" />
-      <div role="listbox" id={`${id}-seznam`} aria-label="Identi" className="max-h-64 overflow-auto">
-        {vidni.map((i, n) => <button id={`${id}-${n}`} key={i.sifra} role="option" aria-selected={i.sifra === value} type="button" title={`Izberi ${i.sifra} · ${i.naziv}`} onClick={() => izberi(i.sifra)} className={`block w-full rounded px-2 py-2 text-left text-sm hover:bg-fines-50 ${n === aktivni ? "bg-ink-100" : ""}`}><b>{i.sifra}</b><span className="ml-2">{i.naziv}</span><span className="block text-xs text-ink-500">{i.status ?? "Brez statusa"}</span></button>)}
-        {!vidni.length && <p className="p-2 text-sm text-ink-500">Ni zadetkov.</p>}
-      </div>
-      <p className="pt-2 text-xs text-ink-500">{zadetki.length} zadetkov{zadetki.length > 100 ? " · prikazanih prvih 100, zoži iskanje" : ""}</p>
-    </div>}
-  </div>;
+  return <IzbiraIskanje label="Ident / proizvodna šifra" hint="Izberi ident z iskanjem po nazivu" placeholder="Izberi ident ..." value={value} prikaz={`${value} · ${izbran?.naziv ?? ""}`} moznosti={moznosti} onChange={onChange} className="flex-1" />;
 }
 
 function Drevo({ koren, identi, iskanje }: { koren: Vozlisce; identi: Map<string, Ident>; iskanje: string }) {

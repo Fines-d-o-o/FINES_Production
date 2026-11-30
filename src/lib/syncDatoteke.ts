@@ -21,8 +21,8 @@ export const SYNC_DATOTEKE: Record<SyncDatotekaKljuc, SyncDatotekaOpis> = {
   prevzemi: { datoteka: "Prevzem_dobavitelja.xlsx", naslov: "Prevzemi od dobavitelja", strani: "Doizdaja" },
   izdaje: { datoteka: "Kreiranje_izdaj_v_proizvodnjo.xlsx", naslov: "Izdaje v proizvodnjo", strani: "Doizdaja, Pripravljenost materiala, Višek materiala" },
   prevzemi_proizvodnje: { datoteka: "Prevzem_proizvodnja.xlsx", naslov: "Prevzem iz proizvodnje", strani: "Višek materiala" },
-  identi: { datoteka: "Identi.xlsx", naslov: "Identi", strani: "Primerjava kosovnic, Višek materiala" },
-  kosovnice: { datoteka: "Kosovnice.xlsx", naslov: "Kosovnice", strani: "Primerjava kosovnic, Višek materiala" },
+  identi: { datoteka: "Identi.xlsx", naslov: "Identi", strani: "Primerjava kosovnic, Pripravljenost materiala, Višek materiala" },
+  kosovnice: { datoteka: "Kosovnice.xlsx", naslov: "Kosovnice", strani: "Primerjava kosovnic, Pripravljenost materiala, Višek materiala" },
   porocano: { datoteka: "Porocano_delo.xlsx", naslov: "Poročano delo", strani: "Produktivnost (Zasedenost)" },
   dobave: { datoteka: "Narocila_dobavitelju.xlsx", naslov: "Naročila dobavitelju", strani: "Pripravljenost materiala" },
 };
