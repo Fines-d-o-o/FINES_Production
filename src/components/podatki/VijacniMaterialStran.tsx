@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Boxes, Check, Equal, History, MapPin, Minus, Plus, Save, X, type LucideIcon } from "lucide-react";
-import { ujemaIskanje } from "@/lib/iskanje";
+import { poisciSifraNaziv, ujemaIskanje, type Obseg } from "@/lib/iskanje";
 import { formatNum } from "@/lib/stevila";
 import { supabaseConfigured } from "@/lib/supabase";
 import {
@@ -19,7 +19,7 @@ import {
   type VijacniMaterial,
 } from "@/lib/vijacniMaterial";
 import { Button } from "@/components/ui/Button";
-import { FilterIskanje, FilterIzbira, FilterPreklopnik, FilterVrstica } from "@/components/ui/Filtri";
+import { FilterIskanje, FilterPreklopnik, FilterVrstica } from "@/components/ui/Filtri";
 import { Modal } from "@/components/ui/Modal";
 import { ConfigMissing, ErrorText, Loading, WarningText } from "@/components/ui/Notice";
 import { SortTh, TabelaOkvir, useRazvrscanje, type Razvrscanje } from "@/components/ui/Tabela";
@@ -44,12 +44,26 @@ const NACIN_SLOG: Record<Nacin, { polno: string; svetlo: string; icon: LucideIco
   lokacija: { polno: "bg-ink-600 text-white border-ink-600", svetlo: "bg-ink-100 text-ink-700", icon: MapPin, znak: "" },
 };
 
+const TELEFON = "(max-width: 639px)";
+function narociTelefon(ob: () => void) {
+  const mq = window.matchMedia(TELEFON);
+  mq.addEventListener("change", ob);
+  return () => mq.removeEventListener("change", ob);
+}
+
 export function VijacniMaterialStran() {
   const notify = useToast();
   const [material, setMaterial] = useState<VijacniMaterial[] | null>(null);
   const [napaka, setNapaka] = useState<string | null>(null);
   const [pogled, setPogled] = useState<Pogled>("zaloga");
 
+  // Velja samo iskanje, ki je na zaslonu (telefon: eno polje, sicer šifra in naziv) - skrito polje ne filtrira
+  const telefon = useSyncExternalStore(
+    narociTelefon,
+    () => window.matchMedia(TELEFON).matches,
+    () => false,
+  );
+  const [iskanje, setIskanje] = useState("");
   const [sifra, setSifra] = useState("");
   const [naziv, setNaziv] = useState("");
   const [lokacija, setLokacija] = useState<string>(VSE);
@@ -70,7 +84,7 @@ export function VijacniMaterialStran() {
   function obFokusuFiltra(e: React.FocusEvent) {
     if (!(e.target instanceof HTMLInputElement)) return;
     setTipkam(true);
-    if (!window.matchMedia("(max-width: 639px)").matches) return;
+    if (!window.matchMedia(TELEFON).matches) return;
     // Pomakni stran tako, da je seznam takoj pod lepljivim filtrom (rezultat je viden nad tipkovnico)
     const filter = filterRef.current;
     const seznam = seznamRef.current;
@@ -136,10 +150,11 @@ export function VijacniMaterialStran() {
 
   const ustreza = useCallback(
     (m: VijacniMaterial) =>
-      ujemaIskanje(sifra, [m.sifra]) &&
-      ujemaIskanje(naziv, [m.naziv]) &&
+      (telefon
+        ? poisciSifraNaziv(iskanje, m.sifra, m.naziv) !== null
+        : ujemaIskanje(sifra, [m.sifra]) && ujemaIskanje(naziv, [m.naziv])) &&
       (lokacija === VSE || (lokacija === BREZ ? !m.lokacija : m.lokacija === lokacija)),
-    [sifra, naziv, lokacija],
+    [telefon, iskanje, sifra, naziv, lokacija],
   );
 
   const sort = useRazvrscanje<VijacniMaterial, StolpecMat>({
@@ -199,9 +214,10 @@ export function VijacniMaterialStran() {
     );
   if (!material) return <Loading />;
 
-  const filtrirano = sifra || naziv || lokacija !== VSE;
+  const filtrirano = (telefon ? iskanje : sifra || naziv) || lokacija !== VSE;
   const steviloZadetkov = material.filter(ustreza).length;
   const ponastavi = () => {
+    setIskanje("");
     setSifra("");
     setNaziv("");
     setLokacija(VSE);
@@ -251,41 +267,44 @@ export function VijacniMaterialStran() {
           {pogled === "zaloga" ? (
             <>
               <FilterVrstica className="max-sm:flex-nowrap max-sm:gap-2">
+                {/* Telefon: eno široko polje (vidna cela šifra) + gumb lokacije; tablica / računalnik: ločena filtra */}
                 <FilterIskanje
-                  label="Šifra"
-                  value={sifra}
-                  onChange={setSifra}
-                  placeholder="Šifra"
-                  hint="Poišči material po šifri"
+                  label="Šifra ali naziv"
+                  value={iskanje}
+                  onChange={setIskanje}
+                  placeholder="Šifra ali naziv"
+                  hint="Poišči material po šifri ali nazivu"
                   telefon
                   skrijNaslovTelefon
-                  className="w-[34%] min-w-0 shrink-0 sm:w-44"
+                  className="min-w-0 flex-1 sm:hidden"
                 />
-                <FilterIskanje
-                  label="Naziv"
-                  value={naziv}
-                  onChange={setNaziv}
-                  placeholder="Naziv"
-                  hint="Poišči material po besedah v nazivu"
-                  telefon
-                  skrijNaslovTelefon
-                  className="min-w-0 flex-1 sm:w-72 sm:flex-none"
-                />
-                {/* Telefon: lokacija kot spustni seznam (vse v eni vrstici), tablica / računalnik: gumbi */}
-                <FilterIzbira
-                  label="Lokacija"
+                <GumbLokacija
                   value={lokacija}
                   onChange={setLokacija}
-                  hint="Pokaži samo material na izbrani lokaciji"
-                  telefon
-                  skrijNaslovTelefon
-                  className={`w-[5.75rem] shrink-0 sm:hidden ${lokacija !== VSE ? "[&_select]:border-fines-500 [&_select]:bg-fines-50 [&_select]:font-semibold" : ""}`}
                   options={[
-                    { value: VSE, label: "Lok.: vse" },
-                    ...lokacije.map(([l, n]) => ({ value: l, label: `${l} (${n})` })),
-                    { value: BREZ, label: `Brez (${brezLokacije})` },
+                    { value: VSE, label: "Vse", stevilo: material.length },
+                    ...lokacije.map(([l, n]) => ({ value: l, label: l, stevilo: n })),
+                    { value: BREZ, label: "Brez", stevilo: brezLokacije },
                   ]}
                 />
+                <div className="contents max-sm:hidden">
+                  <FilterIskanje
+                    label="Šifra"
+                    value={sifra}
+                    onChange={setSifra}
+                    placeholder="Šifra"
+                    hint="Poišči material po šifri"
+                    className="w-44"
+                  />
+                  <FilterIskanje
+                    label="Naziv"
+                    value={naziv}
+                    onChange={setNaziv}
+                    placeholder="Naziv"
+                    hint="Poišči material po besedah v nazivu"
+                    className="w-72"
+                  />
+                </div>
                 <div className="contents max-sm:hidden">
                   <FilterPreklopnik
                     label="Lokacija"
@@ -342,7 +361,7 @@ export function VijacniMaterialStran() {
         <>
           {/* Telefon: seznam je vsaj višine zaslona, da se filter vedno lahko pomakne na vrh (rezultat nad tipkovnico) */}
           <div ref={seznamRef} className="max-sm:min-h-[calc(100dvh-8rem)]">
-            <SeznamMateriala prikazani={prikazani} izbrani={izbrani} preklopi={preklopi} sort={sort} />
+            <SeznamMateriala prikazani={prikazani} izbrani={izbrani} preklopi={preklopi} sort={sort} iskanje={iskanje} />
           </div>
 
           {/* ============ SPODNJA VRSTICA: dejanja nad izbranimi (telefon: skrita med tipkanjem v filter) ============ */}
@@ -463,11 +482,14 @@ function SeznamMateriala({
   izbrani,
   preklopi,
   sort,
+  iskanje,
 }: {
   prikazani: VijacniMaterial[];
   izbrani: number[];
   preklopi: (id: number) => void;
   sort: Razvrscanje<VijacniMaterial, StolpecMat>;
+  /** Iskanje na telefonu - najdeno besedilo na kartici je označeno. */
+  iskanje: string;
 }) {
   const izbranSet = new Set(izbrani);
   if (prikazani.length === 0)
@@ -479,6 +501,7 @@ function SeznamMateriala({
       <ul className="flex flex-col gap-1.5 sm:hidden">
         {prikazani.map((m) => {
           const izbran = izbranSet.has(m.id);
+          const zadetki = poisciSifraNaziv(iskanje, m.sifra, m.naziv);
           return (
             <li key={m.id}>
               <button
@@ -492,8 +515,12 @@ function SeznamMateriala({
               >
                 <Kljukica izbran={izbran} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-mono text-xs text-ink-500">{m.sifra ?? "brez šifre"}</span>
-                  <span className="block font-semibold leading-snug text-ink-900 [overflow-wrap:anywhere]">{m.naziv}</span>
+                  <span className="block font-mono text-xs text-ink-500">
+                    {m.sifra ? <Oznaceno besedilo={m.sifra} obsegi={zadetki?.sifra} /> : "brez šifre"}
+                  </span>
+                  <span className="block font-semibold leading-snug text-ink-900 [overflow-wrap:anywhere]">
+                    <Oznaceno besedilo={m.naziv} obsegi={zadetki?.naziv} />
+                  </span>
                   <span className={`mt-0.5 inline-flex items-center gap-1 text-xs font-semibold ${m.lokacija ? "text-ink-700" : "text-ink-400"}`}>
                     <MapPin className="h-3.5 w-3.5" aria-hidden />
                     {m.lokacija ?? "brez lokacije"}
@@ -563,6 +590,103 @@ function SeznamMateriala({
         </TabelaOkvir>
       </div>
     </>
+  );
+}
+
+/** Besedilo z oranžno označenimi zadetki iskanja. */
+function Oznaceno({ besedilo, obsegi = [] }: { besedilo: string; obsegi?: Obseg[] }) {
+  const deli: ReactNode[] = [];
+  let konec = 0;
+  for (const [od, do_] of [...obsegi].sort((a, b) => a[0] - b[0])) {
+    const zacetek = Math.max(od, konec);
+    if (do_ <= zacetek) continue;
+    deli.push(
+      besedilo.slice(konec, zacetek),
+      <mark key={zacetek} className="rounded-sm bg-fines-100 font-bold text-fines-700">
+        {besedilo.slice(zacetek, do_)}
+      </mark>,
+    );
+    konec = do_;
+  }
+  deli.push(besedilo.slice(konec));
+  return <>{deli}</>;
+}
+
+/** Filter lokacije na telefonu: gumb z izbrano lokacijo, tap odpre velike gumbe pod kartico s filtri. */
+function GumbLokacija({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string; stevilo: number }[];
+}) {
+  const [odprto, setOdprto] = useState(false);
+  const aktiven = value !== VSE;
+  const izbrana = options.find((o) => o.value === value)?.label ?? value;
+
+  useEffect(() => {
+    if (!odprto) return;
+    const ob = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOdprto(false);
+    };
+    document.addEventListener("keydown", ob);
+    return () => document.removeEventListener("keydown", ob);
+  }, [odprto]);
+
+  return (
+    <div className="shrink-0 sm:hidden">
+      <button
+        type="button"
+        title="Pokaži samo material na izbrani lokaciji"
+        aria-label={`Lokacija: ${izbrana}`}
+        aria-expanded={odprto}
+        onClick={() => {
+          // Zapre tipkovnico, da so gumbi lokacij vidni
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+          setOdprto(!odprto);
+        }}
+        className={`flex h-11 min-w-11 max-w-28 items-center justify-center gap-1 rounded-lg border px-2.5 text-sm font-semibold ${
+          aktiven ? "border-fines-500 bg-fines-50 text-fines-700" : "border-ink-200 bg-white text-ink-700"
+        }`}
+      >
+        <MapPin className="h-5 w-5 shrink-0" aria-hidden />
+        {aktiven && <span className="truncate">{izbrana}</span>}
+      </button>
+      {odprto && (
+        <>
+          <div className="fixed inset-0 z-10" aria-hidden onClick={() => setOdprto(false)} />
+          <div
+            role="group"
+            aria-label="Lokacija"
+            className="absolute inset-x-0 top-full z-20 mt-1 grid max-h-[60dvh] grid-cols-2 gap-2 overflow-y-auto rounded-xl border border-ink-200 bg-white p-2 shadow-lg"
+          >
+            {options.map((o) => {
+              const izbran = o.value === value;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  title={`Lokacija ${o.label}: pokaži ${formatNum(o.stevilo)} materialov`}
+                  aria-pressed={izbran}
+                  onClick={() => {
+                    onChange(o.value);
+                    setOdprto(false);
+                  }}
+                  className={`flex h-12 min-w-0 items-center justify-between gap-2 rounded-lg border px-3 text-base font-semibold ${
+                    izbran ? "border-fines-500 bg-fines-500 text-white" : "border-ink-200 bg-white text-ink-700 hover:bg-ink-100"
+                  }`}
+                >
+                  <span className="truncate">{o.label}</span>
+                  <span className={`text-sm font-normal tabular-nums ${izbran ? "text-white/80" : "text-ink-400"}`}>{formatNum(o.stevilo)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -964,7 +1088,7 @@ function Zgodovina({ log, iskanje }: { log: VijacniLog[] | null; iskanje: string
             <thead className="fp-thead">
               <tr>
                 <SortTh sort={sort} kljuc="cas">Čas</SortTh>
-                <SortTh sort={sort} kljuc="sifra">Šifra</SortTh>
+                <SortTh sort={sort} kljuc="sifra" referenca>Šifra</SortTh>
                 <SortTh sort={sort} kljuc="naziv">Naziv</SortTh>
                 <SortTh sort={sort} kljuc="nacin">Način</SortTh>
                 <SortTh sort={sort} kljuc="sprememba">Iz → v</SortTh>

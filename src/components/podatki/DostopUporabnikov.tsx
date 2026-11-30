@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { useSeja } from "@/lib/auth";
-import { NASTAVITVE_HREF, naloziUporabnike, nastaviDostop, vseStrani, type Uporabnik } from "@/lib/dostop";
+import { NASTAVITVE_HREF, naloziUporabnike, nastaviDostop, sinhronizirajUporabnike, vseStrani, type Uporabnik } from "@/lib/dostop";
 import { useNeshranjeno } from "@/lib/neshranjeno";
 import { supabaseConfigured } from "@/lib/supabase";
+import { IconButton } from "@/components/ui/Button";
 import { FilterIskanje, FilterVrstica } from "@/components/ui/Filtri";
 import { ConfigMissing, ErrorText, Loading } from "@/components/ui/Notice";
 import { SortTh, TabelaOkvir, useRazvrscanje } from "@/components/ui/Tabela";
@@ -35,6 +37,7 @@ export function DostopUporabnikov() {
   const [napaka, setNapaka] = useState<string | null>(null);
   const [spremembe, setSpremembe] = useState<Record<string, Nastavitev>>({});
   const [shranjujem, setShranjujem] = useState(false);
+  const [osvezujem, setOsvezujem] = useState(false);
   const [iskanje, setIskanje] = useState("");
 
   useEffect(() => {
@@ -108,7 +111,49 @@ export function DostopUporabnikov() {
     }
   }
 
+  async function osvezi() {
+    setOsvezujem(true);
+    try {
+      const dodanih = await sinhronizirajUporabnike();
+      setUporabniki(await naloziUporabnike());
+      if (dodanih === null) notify("error", "Novih uporabnikov ni mogoče dodati: v Supabase zaženi 046_sync_uporabnikov.sql.", 10000);
+      else notify("success", dodanih > 0 ? `Dodani novi uporabniki: ${dodanih}. Dodeli jim dostop in shrani.` : "Ni novih uporabnikov, seznam je osvežen.");
+    } catch (e) {
+      notify("error", `Seznam ni osvežen: ${(e as Error).message}`, 10000);
+    } finally {
+      setOsvezujem(false);
+    }
+  }
+
   const vrstice = sort.razvrsti(uporabniki.filter((u) => ujemaIskanje(iskanje, [u.email])));
+
+  // Označi / odznači vse: velja za prikazane uporabnike; "Vse" in Super Admin sta zaklenjena, sebi ne odvzameš nastavitev
+  const uredljivi = vrstice.filter((u) => !u.superAdmin && !trenutna(u).vse);
+
+  function skupinskiGumb(naziv: string, hrefi: string[]) {
+    const vseOznaceno = uredljivi.length > 0 && uredljivi.every((u) => hrefi.every((h) => trenutna(u).strani.includes(h)));
+    const oznaci = !vseOznaceno;
+    return (
+      <button
+        type="button"
+        disabled={uredljivi.length === 0 || shranjujem}
+        onClick={() =>
+          uredljivi.forEach((u) => {
+            const ostale = trenutna(u).strani.filter((h) => !hrefi.includes(h) || (u.user_id === jaz && h === NASTAVITVE_HREF));
+            nastavi(u, { vse: false, strani: oznaci ? [...new Set([...ostale, ...hrefi])] : ostale });
+          })
+        }
+        title={
+          uredljivi.length === 0
+            ? "Prikazani uporabniki že imajo vse strani"
+            : `${oznaci ? "Označi" : "Odznači"} ${naziv} prikazanim uporabnikom (${uredljivi.length})`
+        }
+        className="mt-1 block w-full whitespace-nowrap text-center text-xs font-normal normal-case text-ink-100 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <span className="inline-block rounded-md border border-ink-500 px-2 py-0.5 hover:bg-ink-600">{oznaci ? "Označi vse" : "Odznači vse"}</span>
+      </button>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -116,7 +161,7 @@ export function DostopUporabnikov() {
         <div className="mr-auto min-w-[min(100%,18rem)] flex-1">
           <h2 className="text-xl font-bold text-ink-900">Dostop uporabnikov</h2>
           <p className="text-sm text-ink-500">
-            Katere strani vidi posamezen uporabnik · &quot;Vse&quot; = vse strani, tudi nove · uporabnik se na seznamu pojavi ob prvi prijavi
+            Katere strani vidi posamezen uporabnik · &quot;Vse&quot; = vse strani, tudi nove · nov uporabnik se doda z gumbom za osvežitev ali ob prvi prijavi
           </p>
         </div>
       </div>
@@ -124,6 +169,9 @@ export function DostopUporabnikov() {
       <div className="fp-card p-3 sm:p-4">
         <FilterVrstica>
           <FilterIskanje value={iskanje} onChange={setIskanje} placeholder="e-mail uporabnika" hint="Poišči uporabnika po e-mailu" />
+          <div className="ml-auto">
+            <IconButton hint="Osveži seznam in dodaj nove uporabnike" icon={RefreshCw} variant="neutral" delam={osvezujem} disabled={osvezujem || shranjujem} onClick={osvezi} />
+          </div>
         </FilterVrstica>
       </div>
 
@@ -132,10 +180,15 @@ export function DostopUporabnikov() {
           <table className="w-full text-sm">
             <thead className="fp-thead">
               <tr>
-                <th colSpan={3} className="px-2 pt-2" />
+                <th className="px-2 pt-2" />
+                <th colSpan={2} className="px-2 pt-2 text-center text-fines-200">
+                  Vse skupine
+                  {skupinskiGumb("vse strani", STRANI.map((s) => s.item.href))}
+                </th>
                 {MODULI.map((m) => (
                   <th key={m.label} colSpan={m.st} className="border-l border-ink-600 px-2 pt-2 text-center text-fines-200">
                     {m.label}
+                    {skupinskiGumb(m.label, STRANI.filter((s) => s.group.label === m.label).map((s) => s.item.href))}
                   </th>
                 ))}
               </tr>

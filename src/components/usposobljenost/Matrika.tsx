@@ -168,7 +168,7 @@ export function MatrikaUsposobljenosti() {
               </colgroup>
               <thead className="fp-thead">
                 <tr>
-                  <SortTh sort={sort} kljuc="ime" className="sticky left-0 z-20 pl-3">
+                  <SortTh sort={sort} kljuc="ime" className="pl-3">
                     Zaposleni
                   </SortTh>
                   {stolpci.map((s) => (
@@ -188,7 +188,7 @@ export function MatrikaUsposobljenosti() {
                 )}
                 {prikazane.map((v) => (
                   <tr key={v.z.id} className="border-b border-ink-100 hover:bg-ink-50">
-                    <td className="sticky left-0 z-[1] truncate bg-white px-3 py-1 font-semibold text-ink-900">{v.ime}</td>
+                    <td className="truncate px-3 py-1 font-semibold text-ink-900">{v.ime}</td>
                     {stolpci.map((s) => (
                       <Celica key={s.id} ime={v.ime} stolpec={s} ocena={v.ocene.get(s.id) ?? null} termin={v.termini.get(s.id) ?? null} onKlik={() => setPola({ zaposleni: v.z, stolpec: s })} />
                     ))}

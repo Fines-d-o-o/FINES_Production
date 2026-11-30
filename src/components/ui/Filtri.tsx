@@ -1,7 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Search, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Search, Undo2, X } from "lucide-react";
 import { InfoNamig } from "./InfoNamig";
 
 /**
@@ -77,6 +77,15 @@ export function FilterIskanje({
   hint: string;
   className?: string;
 }) {
+  // Telefon: po kliku na × se za 5 s ponudi "Razveljavi" (× se hitro zadene pomotoma)
+  const [zbrisano, setZbrisano] = useState("");
+  useEffect(() => {
+    if (!zbrisano) return;
+    const t = setTimeout(() => setZbrisano(""), 5000);
+    return () => clearTimeout(t);
+  }, [zbrisano]);
+  const razveljavi = telefon && !value && zbrisano !== "";
+
   return (
     <FilterPolje label={label} info={info} className={className} skrijNaslovTelefon={skrijNaslovTelefon}>
       <span className="relative">
@@ -84,7 +93,10 @@ export function FilterIskanje({
         <input
           type="search"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            setZbrisano("");
+            onChange(e.target.value);
+          }}
           // Tipka "Išči" na tipkovnici telefona zapre tipkovnico, rezultat ostane viden
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
@@ -94,7 +106,7 @@ export function FilterIskanje({
           placeholder={placeholder}
           title={hint}
           aria-label={label}
-          className={`${telefon ? "h-11 text-base sm:h-10 sm:text-sm" : "h-10 text-sm"} w-full min-w-0 rounded-lg border border-ink-200 bg-white pl-8 ${value ? "pr-9" : "pr-2"} focus:border-fines-500 focus:outline-none focus:ring-2 focus:ring-fines-100 [&::-webkit-search-cancel-button]:hidden`}
+          className={`${telefon ? "h-11 text-base sm:h-10 sm:text-sm" : "h-10 text-sm"} w-full min-w-0 rounded-lg border border-ink-200 bg-white pl-8 ${value ? (telefon ? "pr-12 sm:pr-9" : "pr-9") : razveljavi ? "pr-32 sm:pr-2" : "pr-2"} focus:border-fines-500 focus:outline-none focus:ring-2 focus:ring-fines-100 [&::-webkit-search-cancel-button]:hidden`}
         />
         {value && (
           <button
@@ -103,10 +115,34 @@ export function FilterIskanje({
             aria-label={`Počisti ${label}`}
             // Ne vzame fokusa polju - tipkovnica na telefonu ostane odprta
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => onChange("")}
-            className="absolute right-0.5 top-1/2 flex h-9 w-8 -translate-y-1/2 items-center justify-center rounded-md text-ink-400 hover:bg-ink-100 hover:text-ink-700"
+            onClick={() => {
+              setZbrisano(value);
+              onChange("");
+            }}
+            className={`absolute top-1/2 flex -translate-y-1/2 items-center justify-center text-ink-400 hover:bg-ink-100 hover:text-ink-700 ${
+              telefon
+                ? "right-px h-[42px] w-[44px] rounded-r-[7px] border-l border-ink-200 sm:right-0.5 sm:h-9 sm:w-8 sm:rounded-md sm:border-l-0"
+                : "right-0.5 h-9 w-8 rounded-md"
+            }`}
           >
             <X className="h-4 w-4" aria-hidden />
+          </button>
+        )}
+        {razveljavi && (
+          <button
+            type="button"
+            title="Vrni pomotoma izbrisan vnos v polje"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              // Drugi klik dvojnega tapa na × ne sme takoj razveljaviti
+              if (e.detail > 1) return;
+              onChange(zbrisano);
+              setZbrisano("");
+            }}
+            className="absolute right-px top-1/2 flex h-[42px] -translate-y-1/2 items-center gap-1 rounded-r-[7px] border-l border-ink-200 px-2.5 text-sm font-semibold text-fines-700 hover:bg-fines-50 sm:hidden"
+          >
+            <Undo2 className="h-4 w-4" aria-hidden />
+            Razveljavi
           </button>
         )}
       </span>

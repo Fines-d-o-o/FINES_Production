@@ -31,7 +31,7 @@ import { Izvoz, type IzvozFormat } from "@/components/ui/Izvoz";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 import { usePoSyncu } from "@/components/SyncProvider";
 import { ErrorText, Loading, WarningText } from "@/components/ui/Notice";
-import { SortTh, TabelaOkvir, useRazvrscanje, type Razvrscanje } from "@/components/ui/Tabela";
+import { SortTh, TabelaOkvir, useRazvrscanje, type Razvrscanje, TabelaDrsnik } from "@/components/ui/Tabela";
 import { BARVA, VrstaRokaZnak, Znacka, datumTxt, kol } from "./pripravljenostZnacke";
 
 const SHRAMBA = "pripravljenost-dobavni-rok";
@@ -703,7 +703,7 @@ function VrsticaDR({
   return (
     <Fragment>
       <tr
-        className={`border-b border-ink-100 ${otroci.length || imaPodrobnosti ? "cursor-pointer hover:bg-ink-50" : ""} ${n.sestav ? "bg-ink-50/60 font-semibold" : ""} ${n.izloceno ? "text-ink-400" : ""}`}
+        className={`border-b border-ink-100 ${otroci.length || imaPodrobnosti ? "cursor-pointer hover:bg-ink-50" : ""} ${n.sestav ? "bg-ink-50 font-semibold" : ""} ${n.izloceno ? "text-ink-400" : ""}`}
         onClick={klik}
         title={
           otroci.length
@@ -839,7 +839,7 @@ function PodrobnostiDR({ n, danes }: { n: VozelDR; danes: IsoDate }) {
         {p.dobave.length === 0 ? (
           <p className="rounded-xl bg-white px-3 py-2 text-sm text-ink-500">Ni odprtih naročil.</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl bg-white">
+          <TabelaDrsnik className="overflow-x-auto rounded-xl bg-white">
             <table className="w-full min-w-[480px] text-sm">
               <thead className="fp-thead" style={{ position: "static" }}>
                 <tr className="text-left text-xs font-bold">
@@ -878,7 +878,7 @@ function PodrobnostiDR({ n, danes }: { n: VozelDR; danes: IsoDate }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaDrsnik>
         )}
       </div>
       <div className="flex flex-col gap-1">
@@ -886,7 +886,7 @@ function PodrobnostiDR({ n, danes }: { n: VozelDR; danes: IsoDate }) {
         {p.drzitelji.length === 0 ? (
           <p className="rounded-xl bg-white px-3 py-2 text-sm text-ink-500">Material ni rezerviran za noben nalog v planu.</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl bg-white">
+          <TabelaDrsnik className="overflow-x-auto rounded-xl bg-white">
             <table className="w-full min-w-[440px] text-sm">
               <thead className="fp-thead" style={{ position: "static" }}>
                 <tr className="text-left text-xs font-bold">
@@ -919,7 +919,7 @@ function PodrobnostiDR({ n, danes }: { n: VozelDR; danes: IsoDate }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaDrsnik>
         )}
       </div>
     </div>

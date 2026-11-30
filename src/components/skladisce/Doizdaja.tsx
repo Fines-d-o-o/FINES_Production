@@ -67,7 +67,7 @@ import {
 import { Modal } from "@/components/ui/Modal";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 import { ConfigMissing, Loading, WarningText } from "@/components/ui/Notice";
-import { SortTh, TabelaOkvir, useRazvrscanje } from "@/components/ui/Tabela";
+import { SortTh, TabelaOkvir, useRazvrscanje, TabelaDrsnik } from "@/components/ui/Tabela";
 import { useToast } from "@/components/ui/Toast";
 import { PodatkiVir } from "@/components/PodatkiVir";
 import { usePoSyncu, useSync } from "@/components/SyncProvider";
@@ -1420,7 +1420,7 @@ function MaterialNaloga({
       {prikazane.length === 0 ? (
         <p className="py-2 text-center text-sm text-ink-500">Ni materiala za izbrane filtre.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl bg-white">
+        <TabelaDrsnik className="overflow-x-auto rounded-xl bg-white">
           <table className="w-full min-w-[880px] text-sm">
             <thead className="fp-thead" style={{ position: "static" }}>
               <tr className="text-left text-xs font-bold">
@@ -1504,7 +1504,7 @@ function MaterialNaloga({
               })}
             </tbody>
           </table>
-        </div>
+        </TabelaDrsnik>
       )}
     </div>
   );

@@ -9,6 +9,23 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "44.03",
+    datum: "30. 11. 2026",
+    spremembe: [
+      "Vijačni material na telefonu: eno široko iskalno polje »Šifra ali naziv« (vidna je cela šifra) in gumb lokacije, ki odpre velike gumbe. Število do 3 mest išče v nazivu ter na začetku in koncu šifre, daljše kjerkoli; šifro lahko vpišeš tudi brez vezaja. Najdeno besedilo je označeno oranžno.",
+      "Vijačni material na telefonu: × v iskalnem polju je večji in ločen s črto; po brisanju se za 5 sekund ponudi »Razveljavi«.",
+    ],
+  },
+  {
+    verzija: "44.02",
+    datum: "30. 11. 2026",
+    spremembe: [
+      "Dostop uporabnikov: siv gumb za osvežitev nad tabelo doda nove uporabnike iz Authentication (brez dostopa), tako da jim strani dodeliš že pred prvo prijavo. Potrebna migracija 046_sync_uporabnikov.sql.",
+      "Vse široke tabele: ob drsenju v desno ostane referenčni stolpec (uporabnik, ident, nalog, naročilo ...) viden na levem robu.",
+      "Dostop uporabnikov: gumb »Označi vse / Odznači vse« v glavi vsake skupine strani in za vse skupine; velja za prikazane uporabnike (glej iskanje), shrani se s »Shrani dostop«.",
+    ],
+  },
+  {
     verzija: "44.01",
     datum: "30. 11. 2026",
     spremembe: [

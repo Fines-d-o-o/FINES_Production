@@ -347,7 +347,7 @@ export function ZamudeDobav({
               <thead className="fp-thead">
                 <tr>
                   <SortTh sort={sort} kljuc="rok">Potrebno do</SortTh>
-                  <SortTh sort={sort} kljuc="narocilo">Naročilo</SortTh>
+                  <SortTh sort={sort} kljuc="narocilo" referenca>Naročilo</SortTh>
                   <SortTh sort={sort} kljuc="kupec">Kupec</SortTh>
                   <SortTh sort={sort} kljuc="ident">Ident</SortTh>
                   <SortTh sort={sort} kljuc="artikel">Artikel</SortTh>

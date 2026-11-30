@@ -14,3 +14,46 @@ export function ujemaIskanje(iskanje: string, vrednosti: (string | number | null
   const besedilo = normaliziraj(vrednosti.filter((v) => v !== null && v !== undefined).join(" "));
   return besede.every((b) => besedilo.includes(b));
 }
+
+// ---------------------------------------------------------------------
+// Eno polje "Šifra ali naziv": skoraj vse šifre imajo isti začetek (060-10...), zato kratko število
+// (1-3 mesta, npr. "10" iz M6x10) v šifri velja samo na začetku ali koncu; daljše kjerkoli.
+// ---------------------------------------------------------------------
+
+export type Obseg = [od: number, do_: number];
+
+/** Kje v šifri je beseda (null = je ni). Šifra se lahko vpiše tudi brez vezaja (06010175). */
+function obsegVSifri(beseda: string, sifra: string): Obseg | null {
+  if (/^\d{1,3}$/.test(beseda)) {
+    if (sifra.startsWith(beseda)) return [0, beseda.length];
+    return sifra.endsWith(beseda) ? [sifra.length - beseda.length, sifra.length] : null;
+  }
+  const i = sifra.indexOf(beseda);
+  if (i >= 0) return [i, i + beseda.length];
+  if (/^\d+$/.test(beseda) && sifra.replace(/-/g, "").startsWith(beseda)) {
+    let stevk = 0;
+    for (let k = 0; k < sifra.length; k++) {
+      if (sifra[k] !== "-") stevk++;
+      if (stevk === beseda.length) return [0, k + 1];
+    }
+  }
+  return null;
+}
+
+/** Obsegi zadetkov v šifri in nazivu (za označevanje) ali null, če katera od besed ne ustreza. Prazno iskanje = brez oznak. */
+export function poisciSifraNaziv(iskanje: string, sifra: string | null, naziv: string): { sifra: Obseg[]; naziv: Obseg[] } | null {
+  const rezultat = { sifra: [] as Obseg[], naziv: [] as Obseg[] };
+  const s = normaliziraj(sifra ?? "");
+  const n = normaliziraj(naziv);
+  for (const b of normaliziraj(iskanje).split(/\s+/).filter(Boolean)) {
+    const vSifri = obsegVSifri(b, s);
+    const i = n.indexOf(b);
+    if (!vSifri && i < 0) return null;
+    if (vSifri) rezultat.sifra.push(vSifri);
+    if (i >= 0) rezultat.naziv.push([i, i + b.length]);
+  }
+  // Normalizacija je spremenila dolžino (redki znaki): mesta ne bi bila točna, zato brez oznak
+  if (n.length !== naziv.length) rezultat.naziv = [];
+  if (s.length !== (sifra ?? "").length) rezultat.sifra = [];
+  return rezultat;
+}

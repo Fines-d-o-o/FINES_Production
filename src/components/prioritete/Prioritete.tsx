@@ -80,7 +80,7 @@ import { ConfigMissing, Loading, WarningText } from "@/components/ui/Notice";
 import { useToast } from "@/components/ui/Toast";
 import { FilterKartica } from "@/components/ui/FilterKartica";
 import { FilterCheckbox, FilterIskanje, FilterIzbira, FilterPolje, FilterPreklopnik, FilterVrstica } from "@/components/ui/Filtri";
-import { SortTh, TabelaOkvir, useRazvrscanje, type Razvrscanje } from "@/components/ui/Tabela";
+import { SortTh, TabelaOkvir, useRazvrscanje, type Razvrscanje, TabelaDrsnik } from "@/components/ui/Tabela";
 import { TxtSporocilo } from "@/components/ui/TxtSporocilo";
 import { PodatkiVir } from "@/components/PodatkiVir";
 import { TvPovezava } from "@/components/TvPovezava";
@@ -889,13 +889,13 @@ function TedenKartica({
         </span>
       </button>
       {odprta && (
-        <div className="overflow-x-auto">
+        <TabelaDrsnik className="overflow-x-auto">
           <table className="w-full min-w-[1050px] text-sm">
             {/* glava kartice je že temna - zato glava tabele brez zaobljenih kotov */}
             <thead className="fp-thead [&_th]:!rounded-none">
               <tr>
                 <SortTh sort={sort} kljuc="status" className="w-32 pl-3">Status</SortTh>
-                <SortTh sort={sort} kljuc="ident">Ident</SortTh>
+                <SortTh sort={sort} kljuc="ident" referenca>Ident</SortTh>
                 <SortTh sort={sort} kljuc="opis">Kratki opis</SortTh>
                 <SortTh sort={sort} kljuc="kolicina" desno>Kol.</SortTh>
                 <SortTh sort={sort} kljuc="pokritje" hint="Razvrsti po datumu, do kdaj mora biti iz proizvodnje">
@@ -941,7 +941,7 @@ function TedenKartica({
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaDrsnik>
       )}
     </div>
   );
@@ -1309,7 +1309,7 @@ function PoArtiklih({
             <tr>
               <th className="w-8 px-2 py-2" />
               <SortTh sort={sort} kljuc="status">Status</SortTh>
-              <SortTh sort={sort} kljuc="artikel">Artikel</SortTh>
+              <SortTh sort={sort} kljuc="artikel" referenca>Artikel</SortTh>
               <SortTh sort={sort} kljuc="zaloga" desno hint="Zaloga matičnega skladišča (ostala skladišča)">Zaloga</SortTh>
               <SortTh sort={sort} kljuc="rezervirano" desno hint="Razpisano kot material na delovne naloge">
                 Za DN
@@ -1571,7 +1571,7 @@ function ZasedenostNarocil({
         {oddelki.length === 0 ? (
           <p className="py-6 text-center text-ink-500">Oddelki za zasedenost niso nastavljeni.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <TabelaDrsnik className="overflow-x-auto">
             <table className="w-full min-w-[960px] border-separate border-spacing-1 text-sm">
               <thead>
                 <tr>
@@ -1627,7 +1627,7 @@ function ZasedenostNarocil({
                 <SkupajVrstica oddelki={prikazaniOddelki} tedni={prikazaniTedni} potrebno={potrebno} kapaciteta={kapaciteta} />
               </tbody>
             </table>
-          </div>
+          </TabelaDrsnik>
         )}
         <LegendaObremenitve />
       </div>
@@ -1664,7 +1664,7 @@ function ZasedenostNarocil({
             <thead className="fp-thead">
               <tr>
                 <SortTh sort={sort} kljuc="odprema">Odprema</SortTh>
-                <SortTh sort={sort} kljuc="narocilo">Naročilo</SortTh>
+                <SortTh sort={sort} kljuc="narocilo" referenca>Naročilo</SortTh>
                 <SortTh sort={sort} kljuc="kupec">Kupec</SortTh>
                 <SortTh sort={sort} kljuc="ident">Ident</SortTh>
                 <SortTh sort={sort} kljuc="naziv">Kratki opis</SortTh>

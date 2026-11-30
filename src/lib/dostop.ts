@@ -70,6 +70,16 @@ export async function naloziUporabnike(): Promise<Uporabnik[]> {
   return ((data ?? []) as Omit<Uporabnik, "superAdmin">[]).map((u) => ({ ...u, superAdmin: superAdmini.has(u.user_id) }));
 }
 
+/** Doda manjkajoče uporabnike iz Authentication (brez dostopa), vrne število dodanih; null = migracija 046 še ni zagnana. */
+export async function sinhronizirajUporabnike(): Promise<number | null> {
+  const { data, error } = await getSupabase().rpc("fp_sync_uporabniki");
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42883") return null;
+    throw new Error(error.message);
+  }
+  return data as number;
+}
+
 export async function nastaviDostop(u: Pick<Uporabnik, "user_id" | "vse" | "strani">): Promise<Omit<Uporabnik, "superAdmin">> {
   const { data, error } = await getSupabase().rpc("fp_nastavi_dostop", { p_user: u.user_id, p_vse: u.vse, p_strani: u.strani });
   if (error) throw new Error(error.message);

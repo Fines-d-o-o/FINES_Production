@@ -1,19 +1,100 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 
 /** Višina glave aplikacije (h-16 + 4 px oranžna črta) - pod njo se prilepi glava tabele. */
 const GLAVA_APLIKACIJE = "68px";
 
+/** Širši referenčni stolpec se ne zamrzne (na telefonu bi zakril podatke). */
+const NAJVECJI_DELEZ = 0.7;
+
+/** Indeks referenčnega stolpca: `referenca` v glavi, sicer prvi stolpec z razvrščanjem, sicer prvi. */
+function referencniStolpec(tabela: HTMLTableElement): number {
+  let prviSort: number | null = null;
+  for (const tr of Array.from(tabela.tHead?.rows ?? [])) {
+    let i = 0;
+    for (const th of Array.from(tr.cells)) {
+      if (th.hasAttribute("data-referenca")) return i;
+      if (prviSort === null && th.hasAttribute("aria-sort")) prviSort = i;
+      i += th.colSpan;
+    }
+  }
+  return prviSort ?? 0;
+}
+
+/** Celice referenčnega stolpca označi z data-zamrznjen (slog v globals.css); celice čez več stolpcev preskoči. */
+function oznaciStolpec(tabela: HTMLTableElement, drsnik: HTMLElement) {
+  const stolpec = tabela.offsetWidth > drsnik.clientWidth + 1 ? referencniStolpec(tabela) : -1;
+  let preveriSirino = true;
+  let zamrzni = true;
+  for (const tr of Array.from(tabela.rows)) {
+    let i = 0;
+    for (const celica of Array.from(tr.cells)) {
+      const prava = i === stolpec && celica.colSpan === 1;
+      if (prava && preveriSirino) {
+        preveriSirino = false;
+        zamrzni = celica.offsetWidth <= drsnik.clientWidth * NAJVECJI_DELEZ;
+      }
+      const oznaci = prava && zamrzni;
+      if (celica.hasAttribute("data-zamrznjen") !== oznaci) celica.toggleAttribute("data-zamrznjen", oznaci);
+      i += celica.colSpan;
+    }
+  }
+}
+
+/** Ko je tabela širša od drsnika, ostane referenčni stolpec ob drsenju v desno viden. */
+function useZamrznjenStolpec(ref: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let okvir = 0;
+    const osvezi = () => {
+      cancelAnimationFrame(okvir);
+      okvir = requestAnimationFrame(() => {
+        const tabela = el.querySelector("table");
+        if (tabela) oznaciStolpec(tabela, el);
+      });
+    };
+    const drsenje = () => el.toggleAttribute("data-odmik", el.scrollLeft > 0);
+    const ro = new ResizeObserver(osvezi);
+    ro.observe(el);
+    const tabela = el.querySelector("table");
+    if (tabela) ro.observe(tabela);
+    // Nove vrstice (filter, razvrščanje, razpiranje)
+    const mo = new MutationObserver(osvezi);
+    mo.observe(el, { childList: true, subtree: true });
+    el.addEventListener("scroll", drsenje, { passive: true });
+    osvezi();
+    return () => {
+      cancelAnimationFrame(okvir);
+      ro.disconnect();
+      mo.disconnect();
+      el.removeEventListener("scroll", drsenje);
+    };
+  }, [ref]);
+}
+
+/** Drsnik za tabelo brez `TabelaOkvir` (v razprti vrstici, kartici ali oknu) - tudi tu referenčni stolpec ostane viden. */
+export function TabelaDrsnik({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useZamrznjenStolpec(ref);
+  return (
+    <div ref={ref} className={className} style={style}>
+      {children}
+    </div>
+  );
+}
+
 /**
  * Standardni okvir tabele. Glava tabele (<thead className="fp-thead">) se pri drsenju strani
  * prilepi pod glavo aplikacije. Če je tabela širša od zaslona (telefon, tablica), tabela dobi
- * lastni drsnik (vodoravno in navpično) in glava se prilepi na vrh okvirja.
+ * lastni drsnik (vodoravno in navpično), glava se prilepi na vrh okvirja, referenčni stolpec pa na levi rob.
  */
 export function TabelaOkvir({ children, className = "" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [preozko, setPreozko] = useState(false);
+  useZamrznjenStolpec(ref);
 
   useEffect(() => {
     const el = ref.current;
@@ -93,6 +174,7 @@ export function SortTh<T, K extends string>({
   kljuc,
   children,
   desno,
+  referenca,
   className = "",
   hint,
 }: {
@@ -100,6 +182,8 @@ export function SortTh<T, K extends string>({
   kljuc: K;
   children: ReactNode;
   desno?: boolean;
+  /** Stolpec, ki ostane viden ob drsenju v desno; privzeto prvi stolpec z razvrščanjem. */
+  referenca?: boolean;
   className?: string;
   /** Hover tekst; privzeto "Razvrsti po stolpcu". */
   hint?: string;
@@ -109,6 +193,7 @@ export function SortTh<T, K extends string>({
   return (
     <th
       className={`px-2 py-2 ${desno ? "text-right" : ""} ${className}`}
+      data-referenca={referenca || undefined}
       aria-sort={aktiven ? (sort.smer === "asc" ? "ascending" : "descending") : "none"}
     >
       <button

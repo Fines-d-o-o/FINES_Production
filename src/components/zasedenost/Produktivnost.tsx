@@ -1509,7 +1509,7 @@ function KontrolaProduktivnosti({
           <thead className="fp-thead">
             <tr>
               <SortTh sort={sort} kljuc="celica">Delovno mesto</SortTh>
-              <SortTh sort={sort} kljuc="krovni">Krovni</SortTh>
+              <SortTh sort={sort} kljuc="krovni" referenca>Krovni</SortTh>
               <SortTh sort={sort} kljuc="od">Plan od</SortTh>
               <SortTh sort={sort} kljuc="do">Plan do</SortTh>
               <SortTh sort={sort} kljuc="plan" desno>Plan h</SortTh>

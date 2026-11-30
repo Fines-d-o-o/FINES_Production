@@ -131,7 +131,7 @@ body {
   vertical-align: middle;
   font-size: 0.8125rem;
 }
-.fp-thead th:not(.sticky) {
+.fp-thead th:not(.sticky, [data-zamrznjen]) {
   position: relative;
 }
 .fp-thead tr:last-child > th {
@@ -213,6 +213,32 @@ table:has(> .fp-thead) > :is(tbody, tfoot):last-child > tr:last-child > td:first
 }
 table:has(> .fp-thead) > :is(tbody, tfoot):last-child > tr:last-child > td:last-child {
   border-bottom-right-radius: 0.75rem;
+}
+
+/* Referenčni stolpec široke tabele ostane viden ob drsenju v desno (označi ga TabelaOkvir / TabelaDrsnik).
+   Ozadje podeduje od vrstice, ki mora biti zato neprosojna. */
+[data-zamrznjen] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+[data-odmik] [data-zamrznjen]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 6px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent);
+}
+@layer components {
+  tr:has(> [data-zamrznjen]) {
+    background-color: white;
+  }
+  :is(td, th)[data-zamrznjen] {
+    background-color: inherit;
+  }
 }
 
 /* Drsnik (procent) */

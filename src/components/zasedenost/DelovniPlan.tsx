@@ -91,7 +91,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Izvoz } from "@/components/ui/Izvoz";
 import { ConfigMissing, Loading, WarningText } from "@/components/ui/Notice";
 import { Zavihki } from "@/components/ui/Zavihki";
-import { SortTh, useRazvrscanje } from "@/components/ui/Tabela";
+import { SortTh, useRazvrscanje, TabelaDrsnik } from "@/components/ui/Tabela";
 import { useToast } from "@/components/ui/Toast";
 import { SaveBar } from "@/components/rutina/SaveBar";
 import { KontrolaPlana } from "./KontrolaPlana";
@@ -2071,7 +2071,7 @@ function UrediPostavitev({
                 Vključi vse
               </Button>
             </div>
-            <div className="max-h-[40vh] overflow-auto rounded-lg pb-3">
+            <TabelaDrsnik className="max-h-[40vh] overflow-auto rounded-lg pb-3">
               <table className="w-full text-xs">
                 <thead className="fp-thead">
                   <tr>
@@ -2155,7 +2155,7 @@ function UrediPostavitev({
                   })}
                 </tbody>
               </table>
-            </div>
+            </TabelaDrsnik>
             {brezUvozaNeznani.length > 0 && (
               <p className="text-xs text-ink-500">
                 {brezUvozaNeznani.length} vključenih nalogov ni več v uvozu (zaključeni): {brezUvozaNeznani.join(", ")}.

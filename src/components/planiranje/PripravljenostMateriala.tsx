@@ -44,7 +44,7 @@ import { Izvoz, type IzvozFormat } from "@/components/ui/Izvoz";
 import { Modal } from "@/components/ui/Modal";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 import { ConfigMissing, Loading, WarningText } from "@/components/ui/Notice";
-import { SortTh, TabelaOkvir, useRazvrscanje } from "@/components/ui/Tabela";
+import { SortTh, TabelaOkvir, useRazvrscanje, TabelaDrsnik } from "@/components/ui/Tabela";
 import { useToast } from "@/components/ui/Toast";
 import { Zavihki } from "@/components/ui/Zavihki";
 import { PodatkiVir } from "@/components/PodatkiVir";
@@ -792,7 +792,7 @@ function MaterialKrovnega({
       </div>
       {oknoPrioritet && <PrioriteteMateriala k={k} p={prioritete} danes={danes} onClose={() => setOknoPrioritet(false)} />}
       {vrstice.length > 0 && (
-        <div className="overflow-x-auto rounded-xl bg-white">
+        <TabelaDrsnik className="overflow-x-auto rounded-xl bg-white">
           <table className="w-full min-w-[1000px] text-sm">
             <thead className="fp-thead" style={{ position: "static" }}>
               <tr className="text-left text-xs font-bold">
@@ -864,7 +864,7 @@ function MaterialKrovnega({
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaDrsnik>
       )}
       {vrstice.length > 0 && <LegendaKolicin />}
     </div>
@@ -1084,7 +1084,7 @@ function PodrobnostiMateriala({ m, danes }: { m: MaterialPripravljenost; danes: 
         {m.dobave.length === 0 ? (
           <p className="rounded-xl bg-white px-3 py-2 text-sm text-ink-500">Ni odprtih naročil.</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl bg-white">
+          <TabelaDrsnik className="overflow-x-auto rounded-xl bg-white">
             <table className="w-full min-w-[520px] text-sm">
               <thead className="fp-thead" style={{ position: "static" }}>
                 <tr className="text-left text-xs font-bold">
@@ -1124,12 +1124,12 @@ function PodrobnostiMateriala({ m, danes }: { m: MaterialPripravljenost; danes: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaDrsnik>
         )}
       </div>
       <div className="flex flex-col gap-1">
         <p className="text-xs font-semibold text-ink-700">Nalogi, ki čakajo material ({m.vrstice.length})</p>
-        <div className="overflow-x-auto rounded-xl bg-white">
+        <TabelaDrsnik className="overflow-x-auto rounded-xl bg-white">
           <table className="w-full min-w-[620px] text-sm">
             <thead className="fp-thead" style={{ position: "static" }}>
               <tr className="text-left text-xs font-bold">
@@ -1184,7 +1184,7 @@ function PodrobnostiMateriala({ m, danes }: { m: MaterialPripravljenost; danes: 
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaDrsnik>
       </div>
     </div>
   );
@@ -1345,14 +1345,14 @@ function PrioriteteMateriala({
           {p.brezOdprem && <p className="mt-1 font-semibold text-warn-700">Ni uvoza naročil (VD200) - odpreme nalogov niso znane.</p>}
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-ink-100 bg-white">
+        <TabelaDrsnik className="overflow-x-auto rounded-xl border border-ink-100 bg-white">
           <table className="w-full min-w-[880px] text-sm">
             <thead className="fp-thead" style={{ position: "static" }}>
               <tr className="text-left text-xs font-bold">
                 <th className="w-36 px-2 py-2" title="Mesto naloga pri razdelitvi materiala - 1 dobi material prvi">
                   Prioriteta za material
                 </th>
-                <th className="px-2 py-2">Nalog</th>
+                <th data-referenca className="px-2 py-2">Nalog</th>
                 <th className="px-2 py-2">Izdelek</th>
                 <th className="px-2 py-2 text-right">Kos</th>
                 <th className="px-2 py-2" title="Najzgodnejša odprema, ki jo nalog pokrije (kot na Prioritetah / Zamudah dobav)">
@@ -1480,7 +1480,7 @@ function PrioriteteMateriala({
               })}
             </tbody>
           </table>
-        </div>
+        </TabelaDrsnik>
         <p className="text-xs text-ink-500">{LEGENDA_KOLICIN}. Klik na stanje materiala pokaže razporeditev materiala naloga.</p>
       </div>
     </Modal>
@@ -1504,7 +1504,7 @@ function MaterialNaloga({ n, danes }: { n: NalogPotrebe; danes: IsoDate }) {
   if (!n.vrstice.length) return <p className="px-2 py-2 text-sm text-ink-500">Ves material naloga je že izdan.</p>;
   const privzeto = [...n.vrstice].sort((a, b) => resnost(b.stanje) - resnost(a.stanje) || a.ident.localeCompare(b.ident));
   return (
-    <div className="overflow-x-auto rounded-lg bg-white">
+    <TabelaDrsnik className="overflow-x-auto rounded-lg bg-white">
       <table className="w-full min-w-[760px] text-sm">
         <thead className="fp-thead" style={{ position: "static" }}>
           <tr className="text-left text-xs font-bold">
@@ -1561,6 +1561,6 @@ function MaterialNaloga({ n, danes }: { n: NalogPotrebe; danes: IsoDate }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TabelaDrsnik>
   );
 }

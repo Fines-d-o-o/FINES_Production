@@ -43,7 +43,7 @@ import { Izvoz } from "@/components/ui/Izvoz";
 import { Modal } from "@/components/ui/Modal";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 import { ConfigMissing, Loading, WarningText } from "@/components/ui/Notice";
-import { SortTh, TabelaOkvir, useRazvrscanje } from "@/components/ui/Tabela";
+import { SortTh, TabelaOkvir, useRazvrscanje, TabelaDrsnik } from "@/components/ui/Tabela";
 import { useToast } from "@/components/ui/Toast";
 import { TxtSporocilo } from "@/components/ui/TxtSporocilo";
 import { PodatkiVir } from "@/components/PodatkiVir";
@@ -643,13 +643,13 @@ function Postavke({ d }: { d: OdpremaPak }) {
   return (
     <div className="flex flex-col gap-2">
       {d.opombe.length > 0 && <WarningText>{d.opombe.join(" · ")}</WarningText>}
-      <div className="overflow-x-auto rounded-xl bg-white">
+      <TabelaDrsnik className="overflow-x-auto rounded-xl bg-white">
         <table className="w-full text-sm">
           {/* Tabela znotraj razprte vrstice: glava se ne lepi (prilepila bi se čez glavo glavne tabele) */}
           <thead className="fp-thead" style={{ position: "static" }}>
             <tr className="text-left text-xs font-bold">
               <SortTh sort={sort} kljuc="zap" desno>Zap</SortTh>
-              <SortTh sort={sort} kljuc="ident">Ident</SortTh>
+              <SortTh sort={sort} kljuc="ident" referenca>Ident</SortTh>
               <SortTh sort={sort} kljuc="opis">Naziv</SortTh>
               <SortTh sort={sort} kljuc="kategorija">Vrsta</SortTh>
               <SortTh sort={sort} kljuc="kolicina" desno>Kol</SortTh>
@@ -692,7 +692,7 @@ function Postavke({ d }: { d: OdpremaPak }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaDrsnik>
     </div>
   );
 }

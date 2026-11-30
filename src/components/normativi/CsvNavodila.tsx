@@ -1,5 +1,6 @@
 "use client";
 
+import { TabelaDrsnik } from "@/components/ui/Tabela";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -65,7 +66,7 @@ export function CsvNavodila({ onPredloga }: { onPredloga: () => void }) {
 
       <section>
         <h3 className="mb-1 font-bold text-ink-900">Stolpci</h3>
-        <div className="overflow-x-auto">
+        <TabelaDrsnik className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="fp-thead">
               <tr>
@@ -84,7 +85,7 @@ export function CsvNavodila({ onPredloga }: { onPredloga: () => void }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaDrsnik>
       </section>
 
       <section>

@@ -32,7 +32,7 @@ import { ConfigMissing, Loading } from "@/components/ui/Notice";
 import { useToast } from "@/components/ui/Toast";
 import { SaveBar } from "@/components/rutina/SaveBar";
 import { FilterIskanje, FilterPolje, FilterPreklopnik, FilterVrstica } from "@/components/ui/Filtri";
-import { SortTh, TabelaOkvir, useRazvrscanje } from "@/components/ui/Tabela";
+import { SortTh, TabelaOkvir, useRazvrscanje, TabelaDrsnik } from "@/components/ui/Tabela";
 import { PodatkiVir } from "@/components/PodatkiVir";
 import { usePoSyncu } from "@/components/SyncProvider";
 import {
@@ -246,7 +246,7 @@ function ZasedenostInner() {
               />
             </div>
 
-            <div className="overflow-x-auto">
+            <TabelaDrsnik className="overflow-x-auto">
               <table className="w-full min-w-[960px] border-separate border-spacing-1 text-sm">
                 <thead>
                   <tr>
@@ -335,7 +335,7 @@ function ZasedenostInner() {
                   />
                 </tbody>
               </table>
-            </div>
+            </TabelaDrsnik>
 
             <LegendaObremenitve />
           </div>

@@ -236,7 +236,7 @@ export function Izobrazevanja() {
                 <thead className="fp-thead">
                   <tr>
                     <SortTh sort={sort} kljuc="cas" className="pl-3">Čas</SortTh>
-                    <SortTh sort={sort} kljuc="zaposleni">Zaposleni</SortTh>
+                    <SortTh sort={sort} kljuc="zaposleni" referenca>Zaposleni</SortTh>
                     <SortTh sort={sort} kljuc="matrika">Matrika</SortTh>
                     <SortTh sort={sort} kljuc="stolpec">Mesto / družina</SortTh>
                     <SortTh sort={sort} kljuc="termin">Termin</SortTh>

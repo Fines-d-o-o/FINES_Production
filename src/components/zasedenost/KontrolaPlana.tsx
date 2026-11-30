@@ -12,7 +12,7 @@ import { formatNum } from "@/lib/stevila";
 import type { NalogIzracun } from "@/lib/zasedenost";
 import { Modal } from "@/components/ui/Modal";
 import { Loading } from "@/components/ui/Notice";
-import { SortTh, useRazvrscanje } from "@/components/ui/Tabela";
+import { SortTh, useRazvrscanje, TabelaDrsnik } from "@/components/ui/Tabela";
 
 type Filter = "odprti" | "vsi";
 type Stolpec = "status" | "odprema" | "artikel" | "kos" | "krovni";
@@ -160,7 +160,7 @@ export function KontrolaPlana({
                       {" "}
                     </SortTh>
                     <SortTh sort={sort} kljuc="odprema">Odprema</SortTh>
-                    <SortTh sort={sort} kljuc="artikel">Artikel</SortTh>
+                    <SortTh sort={sort} kljuc="artikel" referenca>Artikel</SortTh>
                     <SortTh sort={sort} kljuc="kos" desno>Kos</SortTh>
                     <SortTh sort={sort} kljuc="krovni">Krovni</SortTh>
                   </tr>
@@ -413,12 +413,12 @@ function StanjeArtikla({
 
         <div>
           <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-500">Naročila ({urejene.length})</div>
-          <div className="max-h-[35vh] overflow-auto rounded-lg" style={{ ["--fp-thead-top" as string]: "0px" }}>
+          <TabelaDrsnik className="max-h-[35vh] overflow-auto rounded-lg" style={{ ["--fp-thead-top" as string]: "0px" }}>
             <table className="w-full text-xs">
               <thead className="fp-thead">
                 <tr>
                   <SortTh sort={sortNar} kljuc="odprema">Odprema</SortTh>
-                  <SortTh sort={sortNar} kljuc="narocilo">Naročilo</SortTh>
+                  <SortTh sort={sortNar} kljuc="narocilo" referenca>Naročilo</SortTh>
                   <SortTh sort={sortNar} kljuc="kupec">Kupec</SortTh>
                   <SortTh sort={sortNar} kljuc="status">Status</SortTh>
                   <SortTh sort={sortNar} kljuc="kos" desno>Kos</SortTh>
@@ -451,7 +451,7 @@ function StanjeArtikla({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaDrsnik>
         </div>
 
         <div>
@@ -461,7 +461,7 @@ function StanjeArtikla({
           {nalogi.length === 0 ? (
             <p className="text-xs text-ink-500">Artikel nima delovnih nalogov v zadnjem uvozu nalogov.</p>
           ) : (
-            <div className="max-h-[25vh] overflow-auto rounded-lg" style={{ ["--fp-thead-top" as string]: "0px" }}>
+            <TabelaDrsnik className="max-h-[25vh] overflow-auto rounded-lg" style={{ ["--fp-thead-top" as string]: "0px" }}>
               <table className="w-full text-xs">
                 <thead className="fp-thead">
                   <tr>
@@ -486,7 +486,7 @@ function StanjeArtikla({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaDrsnik>
           )}
           {material && material.planirano_dn > odprtiNalogi.reduce((s, n) => s + n.preostala, 0) && (
             <p className="mt-1.5 text-xs text-warn-700">
