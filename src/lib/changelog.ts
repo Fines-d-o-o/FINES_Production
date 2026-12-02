@@ -9,6 +9,27 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "48.01",
+    datum: "2. 12. 2026",
+    spremembe: [
+      "Predelava: vsaka potreba ima ukrep po klasifikaciji - do 095 in 098 iz skladišča (naroči, če manjka), 096/097/099 proizvodni nalog, če ni na zalogi. Pod polizdelkom za PN so material in deli zanj. Sestav, ki ostane, nima PN - zamenjajo se samo deli pod njim.",
+      "Predelava: drobna kljukica pri vsaki potrebi - odkljukaj, česar ne potrebuješ (velja za vse pod vrstico), dvojni klik = samo ta v sestavu. Istovrsten del iz obstoječega izdelka (npr. staro steklo vrat) potem samodejno ostane v izdelku in se ne vrača; ko v sestavu kaj odkljukaš, se iz starega sestava vrnejo samo pari še potrebnih delov (npr. samo barvan ročaj). V »Odmontiraj in vrni« se da popraviti s kljukico ali dvojnim klikom. Izbira se ne shrani.",
+      "Predelava → Odmontiraj in vrni: nedotaknjen sestav (npr. črpalka vlaženja) ima pod sabo svoje dele. Drobna izbira »Cel | Po delih«: cel se vrne kot en ident (deli sivo »V sestavu«), po delih se vrne vsak del posebej. Hierarhija je tudi v Excelu.",
+      "Predelava: Izvoz ima izbiro »PDF za proizvodnjo« in »Excel (.xlsx)« za prikazano smer. PDF (dokument za delovni nalog predelave) ima samo 1 Potrebujem z ukrepom, 2 Odmontiraj in vrni ter 3 Pošlji na barvanje (če je). Novo polje »Delovni nalog« (številka naloga ali kratek tekst) se izpiše na PDF in Excel.",
+      "Predelava: oblikovan Excel za tisk - prvi list »Za izpis« (proizvodni nalogi, barvanje, izdaja iz skladišča, naroči, odmontiraj in vrni, kar ostane po presoji), barve ukrepov, zamiki hierarhije, ležeče A4 na širino strani, številke strani.",
+    ],
+  },
+  {
+    verzija: "47.01",
+    datum: "2. 12. 2026",
+    spremembe: [
+      "Primerjava kosovnic → Predelava: nova tabela »Odmontiraj in vrni« pokaže, kaj od obstoječe peči ostane (npr. črpalka vlaženja pri predelavi WT v izvedbo brez WT). Nedotaknjen sestav se vrne kot celota, razstavljen je razvit do delov, ki ostanejo. Skupni deli prekrivnih opcij se še vedno prenesejo, manjkajoče se nabere.",
+      "Predelava: barvani kosi (097 »- barvanje« v kosovnici) se zaznajo samodejno. Iz nebarvane v barvano izvedbo se obstoječi kos pošlje na barvanje (tabela »Pošlji na barvanje«) namesto novega; iz barvane v nebarvano ali drugo barvo se naroči nov kos, barvan gre na vračilo (prebarvanje ni dovoljeno).",
+      "Predelava: podstavki in izdelki, katerih barvana izvedba vsebuje samo nebarvano (npr. nape UP), se barvajo kot cel izdelek - nebarvan gre cel na barvanje, barvanega se ne uporabi za drugo izvedbo.",
+      "Predelava: opozorilo, če je kosovnica v ERP očitno nepopolna ali če se izvedbi razlikujeta po barvi (UP1/UP2), kosovnici pa barvanja ne vsebujeta. Excel ima nova lista Za barvanje in Odmontiraj in vrni.",
+    ],
+  },
+  {
     verzija: "46.02",
     datum: "2. 12. 2026",
     spremembe: [
