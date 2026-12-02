@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generator navodil (Playwright, ffmpeg) - ni del aplikacije.
+    "navodila/**",
   ]),
 ]);
 

@@ -86,3 +86,7 @@ Kosovnice vsebujejo 136.075 vrstic, 2.399 korenov in nivoje 1–9. 62 vrstic nim
 Za testiranje pred izvedbo SQL je dodan prijavljen lokalni predogled datotek iz `data`. Na strežniku mora biti nastavljeno `KOSOVNICE_LOKALNI_PREDOGLED=1`. Ob opozorilu o nepripravljeni bazi izberi **Lokalni predogled Excelov**. Kosovnice in identi se preberejo lokalno, zaloga pa iz obstoječe baze. Predogled ne izvaja synca ali zapisov v bazo. Endpoint brez te nastavitve vrne 404 in vedno zahteva veljavno prijavo.
 
 Preverjanje: `node --test tests/kosovnice.test.cjs`, `npm run lint`, `npm run build`.
+
+## Navodilo za uporabnike (video + PDF)
+
+Opis: `navodila/opisi/predelava-kosovnic.mjs` (4 poglavja: Primerjava za predelavo, Potrebujem, Odmontiraj in vrni, PDF za proizvodnjo; primer `100-165.0005010 → 100-165.0000000`). Generator je prenesen iz RabljenaOprema (`navodila/generator.mjs`): aplikacija na :3001, prijava ročno enkrat v odprtem brskalniku (seja v `navodila/.prijava.json`, ni v gitu), navodilo samo bere - v bazo se nič ne zapiše. Zagon: `npm --prefix navodila run navodila -- predelava-kosovnic` (`--samo-pdf` za popravke PDF). Objava v aplikacijo (`--objavi`) še ni mogoča: manjka bucket `fp-navodila` in ikona videa v oknu "i".
