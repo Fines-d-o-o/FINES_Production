@@ -5,6 +5,7 @@ import { glavnaDruzina, naloziNormative, type OddelekKoda } from "./normativi";
 import { naloziCelice, naloziPostavitve, naloziZaposlene, zdruziKrovne } from "./plan";
 import { naloziNalogeKrovnih, naloziPorocano } from "./porocanoDelo";
 import { izracunajPlanOddelka, izracunajProduktivnost, kljucDneva } from "./produktivnostPlana";
+import { izracunajVezavoPlana, naloziPodatkeVezave, ureVezave } from "./vezavaPlana";
 import { izracunajNaloge, naloziZadnjiUvoz, naloziZasOddelke } from "./zasedenost";
 
 /** Krovni nalog na celici ta dan: planirane in štempljane ure. */
@@ -71,6 +72,18 @@ export async function pripraviDelo(datum: IsoDate, kode: OddelekKoda[]): Promise
   const izracun = izracunajNaloge(uvoz.nalogi, normativi);
   const zgodovina = await naloziNalogeKrovnih([...new Set(postavitve.filter((p) => !p.prosta).map((p) => p.krovni_dn))]);
 
+  const vezava = kode.includes("E")
+    ? izracunajVezavoPlana({
+        oddelki,
+        celice,
+        postavitve,
+        zaposleni,
+        izracun,
+        normativi,
+        podatki: await naloziPodatkeVezave(oddelki, postavitve, zgodovina),
+      })
+    : null;
+
   const izid: DeloOddelka[] = [];
   for (const oddelek of oddelki) {
     if (!kode.includes(oddelek.koda)) continue;
@@ -84,6 +97,7 @@ export async function pripraviDelo(datum: IsoDate, kode: OddelekKoda[]): Promise
       postavitve: postavitve.filter((p) => p.oddelek_id === oddelek.id),
       zaposleni,
       krovni,
+      zasedenoPrej: oddelek.koda === "E" ? ureVezave(vezava, celiceOdd) : undefined,
     });
     const { dnevi } = izracunajProduktivnost({ koda: oddelek.koda, celice: celiceOdd, plan, krovni, zgodovina, porocano });
 

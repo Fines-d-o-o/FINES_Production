@@ -1,6 +1,6 @@
 # Delovni plan za elektro montažo in proizvodnjo - izhodišče
 
-Stanje 30. 11. 2026. Povzetek razprave in preverjanja kode ter baze (zadnji uvoz nalogov, kosovnic, materiala in poročanega dela). Nič še ni sprogramirano, baza ni spremenjena. Odločitve iz poglavja 10 je treba potrditi pred gradnjo.
+Stanje 30. 11. 2026. Povzetek razprave in preverjanja kode ter baze (zadnji uvoz nalogov, kosovnic, materiala in poročanega dela). Odločitve so v poglavju 10. **Fazi 1 (vezava) in 2 (kontrola plana elektro) sta sprogramirani 1. 12. 2026**, glej poglavje 11.
 
 ## 1. Cilj in koncept
 
@@ -164,21 +164,50 @@ Organizacija:
 
 Fazi 1 in 2 sta neodvisni. Priporočen začetek je 1: je manjša in takoj pokaže prezasedenost elektra.
 
-## 10. Odločitve pred gradnjo
+## 10. Odločitve (1. 12. 2026)
 
-1. **Vezava**: izračunana iz plana montaže brez shranjene kopije? *Predlog: da.*
-2. **Porazdelitev**: sorazmerno montažnim uram po dnevih ali s poudarkom na koncu? *Predlog: sorazmerno.*
-3. **Ločevanje vezava / zaloga**: pravilo iz poglavja 4 z ročno izjemo po šifri? *Predlog: da.*
-4. **Normativi**: ali so elektro normativi na 096/097 napaka in ali se ožičenja 098 kupujejo ali delajo doma? *Odgovori uporabnik.*
-5. **Rezerva**: koliko delovnih dni pred začetkom montaže morajo biti plošče na zalogi? *Predlog: 2, nastavljivo.*
-6. **Varnostna zaloga**: ali je padec pod minimum samo opozorilo? *Predlog: da, rdeče je le, kar ustavi montažo.*
+1. **Vezava**: izračunana iz plana montaže brez shranjene kopije. *Potrjeno.*
+2. **Porazdelitev**: sorazmerno montažnim uram po dnevih. *Potrjeno.*
+3. **Ločevanje vezava / zaloga**: pravilo iz poglavja 4 z ročno izjemo po šifri. *Potrjeno.*
+4. **Normativi**: elektro normativi veljajo, morebitne napake se uredijo kasneje. Ožičenja (tudi 098) se delajo v podjetju. *Potrjeno, faza 0 odpade.*
+5. **Rezerva**: nastavljivo, privzeto **5 delovnih dni** pred začetkom montaže. *Potrjeno (faza 2).*
+6. **Minimalna zaloga**: plošče in ožičenja se v plan vstavijo **ročno**, ko ERP z e-pošto javi padec pod minimalno zalogo. Kontrola plana desno prepreči, da bi v planu manjkalo kaj potrebnega za proizvodnjo. *Potrjeno: minimum iz uvoza Material, v kontroli kot ločen filter (opozorilo, ne napaka).*
+7. **Dan brez ljudi na elektru**: ure vezave gredo na ostale dni istega krovnega. Če takega dneva ni, opozorilo. *Potrjeno.*
+8. **Potrebe**: nalogi na planu montaže z datumom plana, ostali odprti z datumom pričetka iz ERP ("ocena"). Predviden ne šteje, razen na planu. *Potrjeno.*
+9. **Ožičenje pred ploščo**: 1 delovni dan, ločeno nastavljivo. *Potrjeno.*
+
+**Minimalna zaloga v podatkih** (preverjeno 1. 12. 2026): je že v uvozu Material, `spl_material.min_zaloga` (ERP stolpec "minimalna zaloga"). Šifre z elektro normativom in brez montažnega:
+
+| | 099 | 098 |
+|---|---|---|
+| Vseh / z minimumom | 132 / 52 | 7 / 7 |
+| Zaloga pod minimumom | 34 | 6 |
+| - od tega brez potrebe in brez naloga | 23 | 4 |
+| Potreba, a brez minimuma | 5 | 0 |
+| Nad minimumom, a zaloga ne pokrije potrebe | 2 (10206, 10263) | 0 |
+| Zaloga + odprti nalogi ne pokrijejo potrebe | 1 (10202) | 2 (10020, 10022) |
+
+Kaj to pomeni: vse tri šifre, ki danes res niso pokrite (099-10202, 098-10020, 098-10022), so tudi pod minimumom, zato bi jih e-pošta zajela. Pet šifer s potrebo brez minimuma danes pokriva zaloga, 10206 in 10263 pa odprta naloga, če se končata pravočasno. Pristop z minimalno zalogo je torej izvedljiv, s tremi vrzelmi:
+1. **šum**: 27 od 40 šifer pod minimumom nima ne potrebe ne odprtega naloga (verjetno opuščene ali redke),
+2. **brez opozorila**: pet šifer s potrebo minimuma nima (099-10156, 099-10296, 099-12101079, 099-12201079, 099-12301079),
+3. **čas**: minimum ne pove, do kdaj mora biti plošča narejena. To pokaže kontrola plana desno.
 
 ## 11. Za nov pogovor
 
-Datoteke: `src/lib/plan.ts` (postavitve, kosi, `razporedi`), `src/lib/kontrolaPlana.ts`, `src/components/zasedenost/DelovniPlan.tsx`, `src/components/zasedenost/KontrolaPlana.tsx`, `src/lib/kosovnice.ts` (`zgradiDrevo`), `src/lib/normativiOperacije.ts`, `src/lib/produktivnostPlana.ts`, `supabase/migrations/040_normativi_operacije.sql`. Zadnja migracija je 046.
+Datoteke: `src/lib/plan.ts` (postavitve, kosi, `razporedi`), `src/lib/kontrolaPlana.ts`, `src/components/zasedenost/DelovniPlan.tsx`, `src/components/zasedenost/KontrolaPlana.tsx`, `src/lib/kosovnice.ts` (`zgradiDrevo`), `src/lib/normativiOperacije.ts`, `src/lib/produktivnostPlana.ts`, `supabase/migrations/040_normativi_operacije.sql`. Zadnja migracija je 047.
 
 Tabele: `fp_plan_postavitve`, `fp_plan_zaposleni`, `fp_zas_nalogi`, `spl_normativi`, `spl_kosovnice` (aktiven uvoz, starš = prejšnja vrstica z nivojem - 1), `spl_material`, `fp_doi_izdaje`, `fp_por_delo`, `fp_operacije`, `fp_normativi_operacije`. Pri tabelah z uvozi vedno filtriraj zadnji `uvoz_id`.
 
 Id: oddelki P = 1, M = 2, E = 3, T = 4; celica Elektro montaža = 8, dodatno delo elektro = 14.
 
-Začni s preverjanjem odločitev iz poglavja 10. Nato faza 0 in 1. Montaže ne spreminjaj.
+Faza 1: `src/lib/vezava.ts` (čisti izračun, test `tests/vezava.test.cjs`), `src/lib/vezavaPlana.ts`, `src/components/zasedenost/VezavaOkno.tsx`, migracija `047_elektro_izjeme.sql`.
+
+Še ni narejeno v fazi 1: vezava v PDF / Word / Excel izpisih in na FIN:TV, pripis poročanega dela operacije 15 vezavi v Produktivnosti, obvestilo o premiku vezave.
+
+Faza 2: `src/lib/potrebeElektro.ts` (čisti izračun, test `tests/potrebeElektro.test.cjs`), `src/lib/potrebeElektroPodatki.ts`, `src/components/zasedenost/PotrebeElektro.tsx`. Brez migracije: kosovnice odprtih nalogov (okoli 13.500 vrstic) se preberejo ob odprtju panela, v nasprotju s točko 16 poglavja 8. `spl_kosovnice.izdelek` je šifra RISP, ident je v vrstici z nivojem 1. Planirane montaže imajo pri zalogi prednost pred ocenami iz ERP. Kovinski deli 096 in 097 se ne štejejo. Rezervi in "Samo plan" sta nastavitev brskalnika.
+
+Preverjanje s `planirano_proizvodnja` (1. 12. 2026, 29 šifer 098/099): 21 enakih, 6 razlika 1-2 kosa (10043, 10096, 10119, 10207, 10219, 32501000), nepojasnjeni 10205 (19 proti 27) in 10208 (0 proti 10). Razlika je vidna v podrobnostih šifre.
+
+2. 12. 2026: rok ožičenja = rok plošče (krovni - 5) minus čas izdelave plošče (ure E / privzeti zaposleni × ure na dan) minus rezerva "Pred ploščo"; plošča na planu elektra uporabi svoj začetek. Rok plošče je najzgodnejši rok potrebe montaže, ki jo nalog plošče pokrije (dva prehoda izračuna). Šifre 098 se kupujejo (nikoli nimajo naloga, dvojniki 099 ga imajo) in se ne štejejo. Natančnejši rok po zaporedju peči na krovnem (prioritete odprem) ni narejen - uporabnik: "ne bi kompliciral".
+
+Naslednje: faza 3 (uporaba 3-4 tedne, popravki). Montaže ne spreminjaj.

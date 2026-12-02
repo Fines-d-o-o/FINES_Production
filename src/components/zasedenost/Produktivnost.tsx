@@ -70,6 +70,7 @@ import {
   type Postavke,
 } from "@/lib/odstopanjaKrovnih";
 import { supabaseConfigured } from "@/lib/supabase";
+import { izracunajVezavoPlana, naloziPodatkeVezave, ureVezave, type PodatkiVezave } from "@/lib/vezavaPlana";
 import { izracunajNaloge, naloziZadnjiUvoz, naloziZasOddelke, type Nalog, type ZasOddelek } from "@/lib/zasedenost";
 import { tvIzpisiProduktivnosti } from "@/lib/tvIzpisi";
 import { DNI_ZAKLJUCENI, poCelicah } from "@/lib/zakljuceniKrovni";
@@ -141,6 +142,8 @@ type Osnova = {
   zaposleni: ZaposleniDan[];
   /** null = tabel poročanega dela ni (skripta 036); "" = ni uvoza */
   porUvoz: string | null;
+  /** Podatki vezave (elektro); null = niso na voljo. */
+  vezava: PodatkiVezave | null;
 };
 
 async function naloziOsnovo(): Promise<Osnova> {
@@ -157,7 +160,8 @@ async function naloziOsnovo(): Promise<Osnova> {
       () => null,
     ),
   ]);
-  return { oddelki, nalogi: u.nalogi, normativi, celice, postavitve, zaposleni, porUvoz: por };
+  const vezava = await naloziPodatkeVezave(oddelki, postavitve).catch(() => null);
+  return { oddelki, nalogi: u.nalogi, normativi, celice, postavitve, zaposleni, porUvoz: por, vezava };
 }
 
 export function Produktivnost({ koda }: { koda: OddelekKoda }) {
@@ -219,10 +223,19 @@ function ProduktivnostInner({ koda }: { koda: OddelekKoda }) {
     () => (osnova && oddelek ? osnova.postavitve.filter((p) => p.oddelek_id === oddelek.id) : []),
     [osnova, oddelek],
   );
-  const krovni = useMemo(() => (osnova ? zdruziKrovne(izracunajNaloge(osnova.nalogi, osnova.normativi), koda) : []), [osnova, koda]);
+  const izracun = useMemo(() => (osnova ? izracunajNaloge(osnova.nalogi, osnova.normativi) : []), [osnova]);
+  const krovni = useMemo(() => zdruziKrovne(izracun, koda), [izracun, koda]);
+  // Elektro: vezava iz plana montaže zasede kapaciteto pred postavitvami (isti razpored kot na Delovnem planu)
+  const zasedenoPrej = useMemo(
+    () =>
+      koda === "E" && osnova?.vezava
+        ? ureVezave(izracunajVezavoPlana({ ...osnova, izracun, podatki: osnova.vezava }), celice)
+        : undefined,
+    [koda, osnova, izracun, celice],
+  );
   const plan = useMemo(
-    () => (osnova && oddelek ? izracunajPlanOddelka({ oddelek, celice, postavitve, zaposleni: osnova.zaposleni, krovni }) : null),
-    [osnova, oddelek, celice, postavitve, krovni],
+    () => (osnova && oddelek ? izracunajPlanOddelka({ oddelek, celice, postavitve, zaposleni: osnova.zaposleni, krovni, zasedenoPrej }) : null),
+    [osnova, oddelek, celice, postavitve, krovni, zasedenoPrej],
   );
   const imaTabele = !!osnova && osnova.porUvoz !== null;
 

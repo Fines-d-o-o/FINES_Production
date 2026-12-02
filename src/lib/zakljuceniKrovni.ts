@@ -5,6 +5,7 @@ import { naloziNormative, type OddelekKoda } from "./normativi";
 import { naloziCelice, naloziPostavitve, naloziZaposlene, zdruziKrovne, type Celica } from "./plan";
 import { naloziKoseNalogov, naloziNalogeKrovnih, naloziPorocanoNalogov } from "./porocanoDelo";
 import { NERAZPOREJENO, izracunajPlanOddelka, izracunajZakljucene, zakljuceniKandidati, type KrovniZakljucen } from "./produktivnostPlana";
+import { izracunajVezavoPlana, naloziPodatkeVezave, ureVezave } from "./vezavaPlana";
 import { izracunajNaloge, naloziZadnjiUvoz, naloziZasOddelke } from "./zasedenost";
 
 /** Koliko dni nazaj (datum zaključka krovnega). */
@@ -43,6 +44,18 @@ export async function pripraviZakljucene(kode: OddelekKoda[], dni = DNI_ZAKLJUCE
   const odprti = new Set(uvoz.nalogi.map((n) => n.st_naloga));
   const zgodovina = await naloziNalogeKrovnih([...new Set(postavitve.filter((p) => !p.prosta).map((p) => p.krovni_dn))]);
 
+  const vezava = kode.includes("E")
+    ? izracunajVezavoPlana({
+        oddelki,
+        celice,
+        postavitve,
+        zaposleni,
+        izracun,
+        normativi,
+        podatki: await naloziPodatkeVezave(oddelki, postavitve, zgodovina),
+      })
+    : null;
+
   const izid: ZakljuceniOddelka[] = [];
   for (const oddelek of oddelki) {
     if (!kode.includes(oddelek.koda)) continue;
@@ -53,6 +66,7 @@ export async function pripraviZakljucene(kode: OddelekKoda[], dni = DNI_ZAKLJUCE
       postavitve: postavitve.filter((p) => p.oddelek_id === oddelek.id),
       zaposleni,
       krovni: zdruziKrovne(izracun, oddelek.koda),
+      zasedenoPrej: oddelek.koda === "E" ? ureVezave(vezava, celiceOdd) : undefined,
     });
     const nalogi = zakljuceniKandidati(plan.postavitve, odprti, zgodovina).flatMap((k) => k.nalogi.map((n) => n.st_naloga));
     const [porocano, kosiNalogov] = nalogi.length ? await Promise.all([naloziPorocanoNalogov(nalogi), naloziKoseNalogov(nalogi)]) : [[], new Map<string, number>()];

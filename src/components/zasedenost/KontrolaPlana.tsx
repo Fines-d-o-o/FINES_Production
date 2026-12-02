@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Check, Minus, Search, X } from "lucide-react";
 import { formatDatumUra, formatShort } from "@/lib/dates";
@@ -41,6 +41,7 @@ export function KontrolaPlana({
   oznacen,
   onKrovni,
   casVD200,
+  preklop,
 }: {
   /** Čas izvoza datoteke VD200 (iz ERP) in čas uvoza v aplikacijo (ms); null = ni znano. */
   casVD200?: { izvoz: number | null; uvozeno: number | null } | null;
@@ -58,6 +59,8 @@ export function KontrolaPlana({
   /** Krovni, ki je poudarjen na planu. */
   oznacen: string | null;
   onKrovni: (kljuc: string) => void;
+  /** Izbira pogleda kontrole (elektro: montaža / naročila). */
+  preklop?: ReactNode;
 }) {
   const [filter, setFilter] = useState<Filter>("odprti");
   const [iskanje, setIskanje] = useState("");
@@ -95,6 +98,7 @@ export function KontrolaPlana({
           {zamikDni > 0 ? ` · rok = odprema − ${zamikDni} dni` : ""}
         </p>
       </div>
+      {preklop}
 
       {vrstice === null ? (
         <Loading />

@@ -9,6 +9,32 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "46.02",
+    datum: "2. 12. 2026",
+    spremembe: [
+      "Kontrola elektro: rok ožičenja za ploščo, ki ni na planu elektra, je rok plošče (začetek krovnega - 5 dni) minus čas izdelave plošče (ure elektra / privzeta dnevna kapaciteta) in rezerva »Pred ploščo«. Podrobnosti šifre kažejo, iz česa je rok izračunan.",
+      "Kontrola elektro: šifre 098 (ožičenja in dodatki, ki se kupujejo) se ne štejejo več, razen z izjemo »na zalogo«.",
+    ],
+  },
+  {
+    verzija: "46.01",
+    datum: "1. 12. 2026",
+    spremembe: [
+      "Delovni plan → Elektro montaža: kontrola plana desno kaže plošče in ožičenja, ki jih potrebuje montaža (odprti nalogi × kosovnica − že izdano). Kljukica je samo, če je pokrito z zalogo ali pravočasno na planu elektra; sicer: manjka nalog, prepozno ali ni na planu. Rezervi (5 delovnih dni pred montažo, 1 pred ploščo) sta nastavljivi v panelu. Naročila kupcev ostanejo pod preklopnikom »Naročila«.",
+      "Kontrola elektro: nalogi na planu montaže imajo datum plana, ostali datum iz ERP (»ocena«, filter »Samo plan« jih skrije). Filter »Pod minimumom« kaže šifre pod minimalno zalogo iz uvoza Material. Klik na šifro pokaže, kdo jo potrebuje, pokritje, odprte naloge in razliko do ERP.",
+      "Klik na vezavo dneva odpre samo ta dan: kapaciteta, vezava po krovnih in nalogih ter delo na zalogo. Pregled vseh prikazanih tednov ima eno vrstico na krovni.",
+      "Vezava ne pade več na dni, ko na elektru ni vpisanih ljudi: ure gredo na ostale dni istega krovnega (upošteva tudi neshranjene zaposlene). Če takega dneva ni, se pokaže opozorilo.",
+    ],
+  },
+  {
+    verzija: "45.01",
+    datum: "1. 12. 2026",
+    spremembe: [
+      "Delovni plan → Elektro montaža: vezava se izračuna iz shranjenega plana montaže (planirani kosi × normativ elektro, po dnevih v razmerju montažnih ur). Prikazana je kot zaklenjen črtkan pas na celici in zasede kapaciteto; ročne postavitve (plošče, ožičenja) dobijo preostanek dneva. Premik montaže premakne vezavo.",
+      "Klik na vezavo odpre razčlenitev po krovnih, naloge z vezavo, ki niso na planu montaže, in izjeme po šifrah (vezava / na zalogo). Seznam krovnih na elektru kaže samo delo na zalogo. Za shranjevanje izjem je potrebna migracija 047_elektro_izjeme.sql.",
+    ],
+  },
+  {
     verzija: "44.03",
     datum: "30. 11. 2026",
     spremembe: [
@@ -444,7 +470,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     verzija: "29.01",
     datum: "3. 11. 2026",
     spremembe: [
-      "Nov razdelek Podatki → Nastavitve → Dostop uporabnikov: tabela uporabnikov s kljukico za vsako stran (in \"Vse\" za vse strani, tudi nove). Meni in domača stran pokažeta samo dovoljene strani, ostale so zaklenjene.",
+      'Nov razdelek Podatki → Nastavitve → Dostop uporabnikov: tabela uporabnikov s kljukico za vsako stran (in "Vse" za vse strani, tudi nove). Meni in domača stran pokažeta samo dovoljene strani, ostale so zaklenjene.',
       "Uporabnik z eno samo stranjo (npr. vijacni@fines.si → Vijačni material) gre po prijavi naravnost na to stran. Nov uporabnik nima dostopa, dokler mu ga ne dodeliš. Za bazo je ročna skripta 033.",
       "Vijačni material ima novo ikono (matica namesto lešnika).",
     ],
@@ -466,7 +492,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Primerjava kosovnic: nov preklop Namen primerjave (Pregled kosovnice / Predelava) nad oknoma; prikaže se samo rezultat izbranega namena.",
       "Iskanje komponente in gumb Primerjaj sta med oknoma IDENT 1 in IDENT 2. Gumb Osveži je odstranjen (stran se po syncu osveži sama).",
       "Izbrana identa, filtri oken in namen ostanejo po osvežitvi strani in menjavi strani.",
-      "Nova ikona \"i\" s pojasnilom, kaj se spremeni v rezultatu, samo pri nastavitvah z nedirektnim učinkom: Upoštevaj zalogo (prej Upoštevaj zalogo sestavov), Ne uporabi ponovno, Polizdelke 096/097 naroči cele, Nepotrjena naročila (Prioritete), Samo kar je na zalogi (Pakiranje).",
+      'Nova ikona "i" s pojasnilom, kaj se spremeni v rezultatu, samo pri nastavitvah z nedirektnim učinkom: Upoštevaj zalogo (prej Upoštevaj zalogo sestavov), Ne uporabi ponovno, Polizdelke 096/097 naroči cele, Nepotrjena naročila (Prioritete), Samo kar je na zalogi (Pakiranje).',
     ],
   },
   {
@@ -558,7 +584,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     verzija: "26.03",
     datum: "29. 10. 2026",
-    spremembe: ["Meni: modul Podatki je pritrjen na spodnji rob levega menija, ločen s črto - viden je vedno, tudi ko meni drsi."],
+    spremembe: [
+      "Meni: modul Podatki je pritrjen na spodnji rob levega menija, ločen s črto - viden je vedno, tudi ko meni drsi.",
+    ],
   },
   {
     verzija: "26.02",
@@ -812,15 +840,15 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Nova testna stran /test: sync izvozov (nalogi, naročila VD200, odpreme VD300) iz mape na serverju \\\\rokadasrv\\RISPSQL$\\Dokumentacija\\Podatki za aplikacije.",
       "Nova komponenta ikona Sync: krogec stanja (zelena = sinhronizirano, modra = sync v teku, rdeča = ni sinhronizirano), klik pokaže datoteke strani s časom izvoza na serverju in časom zadnjega uvoza ter gumb Sync. Po izbiri samodejni sync ob prihodu na stran.",
       "Deluje samo, ko aplikacija teče na strežniku v omrežju podjetja (lokalno), ne na Vercelu.",
-      "Popravek: nalog s Krovni DN = 0 (izvoz pri nalogu brez krovnega) ni več prikazan kot krovni nalog \"0\" (grupiranje po krovnih, TXT).",
+      'Popravek: nalog s Krovni DN = 0 (izvoz pri nalogu brez krovnega) ni več prikazan kot krovni nalog "0" (grupiranje po krovnih, TXT).',
     ],
   },
   {
     verzija: "14.01",
     datum: "19. 10. 2026",
     spremembe: [
-      "Prioritete nalogov: nov prikaz \"Grupiraj po krovnih nalogih\" - krovni nalogi razvrščeni po prvi odpremi (najzgodnejša med njegovimi nalogi), v vsakem krovnem nalogi po prvi odpremi. Nalog brez krovnega je samostojna skupina. Rok naloga ne določa vrstnega reda, nalog, ki ne bo pravočasno končan, ima oznako \"zamuja\".",
-      "Grupiran prikaz ima svoj TXT za vodjo montaže (krovni → nalog, količina, ident, naziv, kupci z datumom odpreme) in Excel s stolpcem \"Prva odprema krovnega\". TXT v Odpremah po tednih ostaja nespremenjen.",
+      'Prioritete nalogov: nov prikaz "Grupiraj po krovnih nalogih" - krovni nalogi razvrščeni po prvi odpremi (najzgodnejša med njegovimi nalogi), v vsakem krovnem nalogi po prvi odpremi. Nalog brez krovnega je samostojna skupina. Rok naloga ne določa vrstnega reda, nalog, ki ne bo pravočasno končan, ima oznako "zamuja".',
+      'Grupiran prikaz ima svoj TXT za vodjo montaže (krovni → nalog, količina, ident, naziv, kupci z datumom odpreme) in Excel s stolpcem "Prva odprema krovnega". TXT v Odpremah po tednih ostaja nespremenjen.',
     ],
   },
   {
@@ -837,7 +865,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     spremembe: [
       "Popravek: vnosna polja števil (cilji KPI, družine, akcije, normativi, zasedenost) ne pišejo več ločila tisočic - 10.000 se ob ponovnem shranjevanju ni več spremenilo v 10.",
       "Produktivnost: graf KPI 3 kaže točke skrajšano (40k) kot KPI 2.",
-      "E-mail gembe: tedenska tema v zadevi, povezava do zapisnika v aplikaciji, večja pisava, naslov \"Nove akcije\", krepka odgovorni in rok, poziv, naj odgovorni javijo, ko akcijo zaključijo.",
+      'E-mail gembe: tedenska tema v zadevi, povezava do zapisnika v aplikaciji, večja pisava, naslov "Nove akcije", krepka odgovorni in rok, poziv, naj odgovorni javijo, ko akcijo zaključijo.',
       "Zapisnik gembe: odstranjeno orodje KPI tedna; predlog teme se skrije, ko je tema izbrana; ko je tema izbrana, so ostale teme pod vprašanji skrite (gumb Prikaži ostale teme).",
       "Vprašanja: gumb Dodaj vprašanje (zelen +) v vsaki skupini in odstranjevanje vprašanj (koš). SQL: 014_produktivnost_vprasanja.sql.",
       "Tablica: naslov strani se ne stiska več v eno besedo na vrstico - gumbi se prelomijo v novo vrsto.",
@@ -927,7 +955,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     verzija: "8.02",
     datum: "12. 10. 2026",
     spremembe: [
-      "Zasedenost: checkbox \"Samo brez normativa\" zamenjan s preklopnikom Normativ: Vsi / Brez normativa (število) / Z normativom. Z normativom skrije naloge brez normativa.",
+      'Zasedenost: checkbox "Samo brez normativa" zamenjan s preklopnikom Normativ: Vsi / Brez normativa (število) / Z normativom. Z normativom skrije naloge brez normativa.',
     ],
   },
   {
@@ -935,8 +963,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     datum: "09. 10. 2026",
     spremembe: [
       "Prioritete: nov uvoz Odpreme VD300 (tretje polje za uvoz). Postavka naročila, za katero je v VD300 izdana dobavnica, dobi status V odpremi in ne porabi zaloge matičnega skladišča (oprema je že vzeta z zaloge).",
-      "Status naročila VD200 \"V odpremi\" se ne upošteva več - tako naročilo je še odprto in se pokriva normalno (zaloga, nalogi).",
-      "Pokritje pokaže \"v odpremi\" s številko dobavnice; pogled po artiklih ima stolpec V odpremi; TXT sporočilo izpiše \"v odpremi\".",
+      'Status naročila VD200 "V odpremi" se ne upošteva več - tako naročilo je še odprto in se pokriva normalno (zaloga, nalogi).',
+      'Pokritje pokaže "v odpremi" s številko dobavnice; pogled po artiklih ima stolpec V odpremi; TXT sporočilo izpiše "v odpremi".',
       "Ob uvozu VD300 opozorilo za postavke s statusom Pripravljena odprema / Priprava blaga brez dobavnice (štejejo se še na zalogi).",
     ],
   },

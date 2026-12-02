@@ -21,6 +21,7 @@ import {
 import { naloziMaterial, type Material } from "./material";
 import { naloziZadnjiOdpUvoz, naloziZadnjiPriUvoz, odpremePoNalogih } from "./prioritete";
 import { izracunajNaloge, naloziZadnjiUvoz, naloziZasOddelke } from "./zasedenost";
+import { izracunajVezavoPlana, naloziPodatkeVezave, ureVezave } from "./vezavaPlana";
 import { objaviPlanNaTv, type IzidObjave } from "./tvObjava";
 
 /**
@@ -40,7 +41,8 @@ export async function izracunajPlanOddelka(koda: OddelekKoda) {
   const oddelek = oddelki.find((o) => o.koda === koda);
   if (!oddelek) throw new Error(`Oddelek ${koda} ni najden.`);
   const celice = vseCelice.filter((c) => c.oddelek_id === oddelek.id);
-  const krovni = zdruziKrovne(izracunajNaloge(uvoz.nalogi, normativi), koda);
+  const izracun = izracunajNaloge(uvoz.nalogi, normativi);
+  const krovni = zdruziKrovne(izracun, koda);
   const krovniPoKljucu = new Map(krovni.map((k) => [k.kljuc, k]));
 
   // kapaciteta: zaposleni po dnevih (privzeto celice) × ure na dan
@@ -61,7 +63,21 @@ export async function izracunajPlanOddelka(koda: OddelekKoda) {
   for (const k of krovni) if (vPlanu.has(k.kljuc)) for (const [id, kosi] of kosiKrovnega(k, postavitve)) kosiPostavitev.set(id, kosi);
   const krovniZa = (p: Postavitev) => (p.prosta ? undefined : krovniPoKljucu.get(p.krovni_dn));
   const efektivne = postavitve.map((p) => ({ ...p, ure: urePostavitve(p, krovniZa(p), koda, kosiPostavitev.get(p.id)) }));
-  const { razpored } = razporedi(efektivne, kapaciteta);
+  // Elektro: vezava iz plana montaže zasede kapaciteto pred postavitvami (kot na strani)
+  const vezava =
+    koda === "E"
+      ? izracunajVezavoPlana({
+          oddelki,
+          celice: vseCelice,
+          postavitve: vsePostavitve,
+          zaposleni,
+          izracun,
+          normativi,
+          podatki: await naloziPodatkeVezave(oddelki, vsePostavitve),
+        })
+      : null;
+  const vezavaUre = ureVezave(vezava, celice);
+  const { razpored } = razporedi(efektivne, (id, d) => Math.max(0, kapaciteta(id, d) - vezavaUre(id, d)));
   const zadnjiDan = efektivne.reduce<IsoDate | null>((m, p) => {
     const d = razpored.get(p.id)?.do;
     return d && (!m || d > m) ? d : m;

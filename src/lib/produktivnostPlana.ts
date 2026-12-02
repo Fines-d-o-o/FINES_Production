@@ -97,6 +97,8 @@ const dniMed = (a: IsoDate, b: IsoDate) => Math.round((Date.parse(`${b}T00:00:00
 export type PlanOddelka = {
   postavitve: Postavitev[]; // z efektivnimi urami
   razpored: Map<number, Razpored>;
+  /** Preostali planirani kosi nalogov po postavitvah (kosiKrovnega). */
+  kosiPostavitev: Map<number, Map<string, number>>;
   zaposleni: (celicaId: number, d: IsoDate) => number;
 };
 
@@ -106,12 +108,15 @@ export function izracunajPlanOddelka({
   postavitve,
   zaposleni,
   krovni,
+  zasedenoPrej,
 }: {
   oddelek: ZasOddelek;
   celice: Celica[];
   postavitve: Postavitev[];
   zaposleni: ZaposleniDan[];
   krovni: Krovni[];
+  /** Ure, ki zasedejo celico pred postavitvami (elektro: vezava iz plana montaže). */
+  zasedenoPrej?: (celicaId: number, d: IsoDate) => number;
 }): PlanOddelka {
   const zap = new Map(zaposleni.map((z) => [`${z.delovno_mesto_id}|${z.datum}`, z.st_zaposlenih]));
   const cel = new Map(celice.map((c) => [c.id, c]));
@@ -126,8 +131,8 @@ export function izracunajPlanOddelka({
     ...p,
     ure: urePostavitve(p, p.prosta ? undefined : poKljucu.get(p.krovni_dn), oddelek.koda, kosiPostavitev.get(p.id)),
   }));
-  const { razpored } = razporedi(efektivne, kap);
-  return { postavitve: efektivne, razpored, zaposleni: (id, d) => (jeDelovniDan(d) ? stZap(id, d) : 0) };
+  const { razpored } = razporedi(efektivne, zasedenoPrej ? (id, d) => Math.max(0, kap(id, d) - zasedenoPrej(id, d)) : kap);
+  return { postavitve: efektivne, razpored, kosiPostavitev, zaposleni: (id, d) => (jeDelovniDan(d) ? stZap(id, d) : 0) };
 }
 
 // =====================================================================
