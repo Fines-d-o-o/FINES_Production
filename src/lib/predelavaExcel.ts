@@ -28,7 +28,7 @@ function sestej(vrstice: PredelavaVrstica[], kolicina: (r: PredelavaVrstica) => 
 
 /** Izpis predelave: prvi list "Za izpis" je pripravljen za tisk in vnos v administrativni
  * sistem (PN, barvanje, izdaja, naročilo, vračilo), ostali listi so sledljive podrobnosti. */
-export async function predelavaExcel(p: Predelava, nalog = ""): Promise<Workbook> {
+export async function predelavaExcel(p: Predelava, nalog = "", komentar = ""): Promise<Workbook> {
   const wb = await novExcel();
   const datum = new Date().toLocaleDateString("sl-SI");
   const naslov = `Predelava ${p.vir} → ${p.cilj}`;
@@ -85,6 +85,15 @@ export async function predelavaExcel(p: Predelava, nalog = ""): Promise<Workbook
     for (const r of nePotrebujem) vrsticaTabele(ws, [r.sifra, r.naziv, r.potreba, r.zaloga?.em, "Ne potrebujem", r.sestav ? "Z vsemi deli pod njim" : ""], { desno: DESNO, prelomi: [1], sivo: true });
   }
 
+  if (komentar.trim()) {
+    odsek("Komentar", 1);
+    const r = ws.addRow([komentar.trim()]);
+    ws.mergeCells(r.number, 1, r.number, 6);
+    r.getCell(1).alignment = { wrapText: true, vertical: "top" };
+    r.getCell(1).font = { name: "Calibri", size: 10 };
+    r.height = Math.min(400, 15 * Math.max(2, Math.ceil(komentar.trim().length / 150) + komentar.split("\n").length - 1));
+  }
+
   // ---------- Podrobnosti ----------
   const h = novList(wb, "Hierarhija", { sirine: [6, 17, 56, 17, 11, 6, 12, 11, 11, 18, 46, 70], naslov: `${naslov} – preostale potrebe po sestavih`, podnaslov, noga });
   const gH = glavaTabele(h, ["Nivo", "Šifra", "Naziv / hierarhija", "Ukrep", "Potrebujem", "EM", "Razpoložljiva", "Iz zaloge", "Preostalo", "Za", "Navodilo", "Celotna pot"], [4, 6, 7, 8]);
@@ -137,6 +146,6 @@ export async function predelavaExcel(p: Predelava, nalog = ""): Promise<Workbook
   return wb;
 }
 
-export async function prenesiPredelavoExcel(p: Predelava, ime: string, nalog = "") {
-  await prenesiExcel(await predelavaExcel(p, nalog), ime);
+export async function prenesiPredelavoExcel(p: Predelava, ime: string, nalog = "", komentar = "") {
+  await prenesiExcel(await predelavaExcel(p, nalog, komentar), ime);
 }

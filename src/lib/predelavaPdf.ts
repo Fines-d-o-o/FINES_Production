@@ -2,7 +2,7 @@
 // Samo podatki za izvedbo: kaj potrebujem (z ukrepom), kaj odmontiram in vrnem, kaj gre na barvanje.
 // Vsebina je trenutno stanje predelave na zaslonu (izbira, odkljukane vrstice, cel / po delih).
 // Skupna oblika: porociloPdf.ts (Pisec - glava, razdelki, tabele, noga).
-import { asciiIme, prenesiDatoteko, Pisec, type Stolpec, type Vrstica } from "./porociloPdf";
+import { asciiIme, CRTA, prenesiDatoteko, Pisec, type Stolpec, type Vrstica } from "./porociloPdf";
 import type { Predelava, PredelavaVrstica, VrniVrstica } from "./predelava";
 import { formatNum } from "./stevila";
 
@@ -41,7 +41,22 @@ function vracilo(p: Predelava): Vrstica[] {
 /** Številka naloga dobi oznako DN, kratek tekst ostane, kot je. */
 const oznakaNaloga = (nalog: string) => (/^\d+$/.test(nalog) ? `DN ${nalog}` : nalog);
 
-export async function predelavaPdf(p: Predelava, nalogVhod: string): Promise<Blob> {
+/** Komentar je vedno zadnji razdelek: vpisano besedilo in prazne črte za ročni vpis. */
+function komentar(w: Pisec, besedilo: string) {
+  const RAZMIK = 20, NAJMANJ = 3, NAJVEC = 6, besediloH = besedilo ? 30 : 0;
+  // Porabi prostor, ki ostane na strani (glava razdelka + noga ~ 95 pt); na novo stran šele, ko ni prostora za 3 črte.
+  const prosto = Math.floor((w.y - 95 - besediloH) / RAZMIK);
+  const crt = prosto >= NAJMANJ ? Math.min(NAJVEC, prosto) : NAJVEC;
+  w.razdelek("Komentar", "zapisnik", besediloH + Math.min(crt, NAJMANJ) * RAZMIK);
+  if (besedilo) w.besedilo(besedilo);
+  for (let i = 0; i < crt; i++) {
+    w.prostor(RAZMIK);
+    w.y -= RAZMIK;
+    w.stran.drawRectangle({ x: w.levo, y: w.y + 4, width: w.sirina, height: 0.6, color: CRTA });
+  }
+}
+
+export async function predelavaPdf(p: Predelava, nalogVhod: string, komentarVhod = ""): Promise<Blob> {
   const nalog = nalogVhod.trim();
   const naslov = `Predelava ${p.vir} → ${p.cilj}`;
   const w = await Pisec.ustvari(naslov);
@@ -71,9 +86,10 @@ export async function predelavaPdf(p: Predelava, nalogVhod: string): Promise<Blo
     w.razdelek("3  Pošlji na barvanje", "slike", Math.min(w.visinaTabele(sB, vB.slice(0, 6)), 200), `${vB.length}`);
     w.tabela(sB, vB);
   }
+  komentar(w, komentarVhod.trim());
   return w.koncaj(`FINES d.o.o. | Production | ${naslov}${nalog ? ` | ${oznakaNaloga(nalog)}` : ""}`);
 }
 
-export async function prenesiPredelavoPdf(p: Predelava, nalog: string) {
-  prenesiDatoteko(await predelavaPdf(p, nalog), `${asciiIme(`Predelava_${p.vir}_v_${p.cilj}${nalog.trim() ? `_${oznakaNaloga(nalog.trim())}` : ""}`)}.pdf`);
+export async function prenesiPredelavoPdf(p: Predelava, nalog: string, komentar = "") {
+  prenesiDatoteko(await predelavaPdf(p, nalog, komentar), `${asciiIme(`Predelava_${p.vir}_v_${p.cilj}${nalog.trim() ? `_${oznakaNaloga(nalog.trim())}` : ""}`)}.pdf`);
 }

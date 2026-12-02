@@ -41,7 +41,7 @@ function drevo(vrstice: { id: number; stars: number | null }[]): Drevo {
 
 export function PredelavaKosovnic({ ident1, ident2, zaloga, poisci }: { ident1: Vozlisce; ident2: Vozlisce; zaloga: Map<string, ZalogaKosa>; poisci: (s: string) => void }) {
   const [smer, setSmer] = useState("21"), [kolicina, setKolicina] = useState("1"), [izkljuci, setIzkljuci] = useState<string[]>([]);
-  const [polizdelkiCeli, setPolizdelkiCeli] = useState(true), [nalog, setNalog] = useState("");
+  const [polizdelkiCeli, setPolizdelkiCeli] = useState(true), [nalog, setNalog] = useState(""), [komentar, setKomentar] = useState("");
   const qty = Number(kolicina), veljavno = Number.isSafeInteger(qty) && qty > 0 && qty <= 10000;
   const [vir, cilj] = smer === "12" ? [ident1, ident2] : [ident2, ident1];
   const rezultat = useMemo(() => veljavno ? izracunajPredelavo(vir, cilj, qty, zaloga, izkljuci, polizdelkiCeli) : null, [vir, cilj, qty, veljavno, zaloga, izkljuci, polizdelkiCeli]);
@@ -111,9 +111,9 @@ export function PredelavaKosovnic({ ident1, ident2, zaloga, poisci }: { ident1: 
     if (!veljavno || !rezultat) return;
     const p: Predelava = izberiPredelavo(rezultat, brez, rocno, razstavi);
     p.vrstice = razvrstiP(p.vrstice); p.vrni = razvrstiV(p.vrni); p.barvanje = sortB.razvrsti(p.barvanje);
-    if (format === "pdf") return (await import("@/lib/predelavaPdf")).prenesiPredelavoPdf(p, nalog);
+    if (format === "pdf") return (await import("@/lib/predelavaPdf")).prenesiPredelavoPdf(p, nalog, komentar);
     const { prenesiPredelavoExcel } = await import("@/lib/predelavaExcel");
-    await prenesiPredelavoExcel(p, `${asciiIme(`Predelava_${p.vir}_v_${p.cilj}_${qty}kos${nalog.trim() ? `_${nalog.trim()}` : ""}`)}.xlsx`, nalog.trim());
+    await prenesiPredelavoExcel(p, `${asciiIme(`Predelava_${p.vir}_v_${p.cilj}_${qty}kos${nalog.trim() ? `_${nalog.trim()}` : ""}`)}.xlsx`, nalog.trim(), komentar);
   }
   const zakajNe = "Vnesi veljavno količino predelave";
   const sifra = (s: string) => <button type="button" title="Poišči komponento v obeh izvornih kosovnicah" onClick={() => poisci(s)} className="font-mono text-fines-600 underline decoration-dotted">{s}</button>;
@@ -147,6 +147,9 @@ export function PredelavaKosovnic({ ident1, ident2, zaloga, poisci }: { ident1: 
           return <tr key={r.id} onDoubleClick={e => { if (!naKontroli(e) && !r.vSestavu) samoTaVrni(r.id); }} onMouseDown={brezOznacevanja} className={`${os ? "text-ink-400" : vs ? "text-ink-500" : ""} ${(r.sestav || r.celota) && !os ? "bg-ink-100 font-semibold" : "hover:bg-ink-50"}`}><td className="text-center">{!r.vSestavu && <input type="checkbox" className={kljukica} checked={!os} onChange={() => preklopiVrni(r.id)} title={os ? "Ostane v izdelku - klikni, če ga vračaš" : "Vrni - klikni, če ostane v izdelku"} aria-label={`Vrni ${r.sifra}`} />}</td><td>{sifra(r.sifra)}</td>{naziv(r, os)}<td className="text-right tabular-nums">{r.sestav ? "—" : formatNum(r.kolicina)}</td><td className={os || vs ? "" : r.vrsta === "vrni" ? "" : r.vrsta === "izkljuceno" ? "text-nok-600" : "text-warn-700"}>{os ? "Ostane" : r.celota ? <NacinVracila poDelih={r.sestav} onChange={v => nacin(r.id, v)} /> : vs ? "V sestavu" : r.sestav ? "Sestav" : VRSTA_VRNI[r.vrsta]}</td><td className="min-w-56">{os ? nam ? `Ostane v izdelku (namesto ${nam})` : "Ostane v izdelku" : r.opomba}</td></tr>;
         })}</tbody></table></TabelaOkvir></>
         : <p className="py-4 text-center text-sm text-ink-500">Iz obstoječega izdelka ni treba nič odmontirati - vsi deli se uporabijo.</p>}
+      </Podrazdelek>
+      <Podrazdelek st={barvanje.length ? 4 : 3} naslov="Komentar" desno={stevec("na PDF vedno zadnji razdelek")} className="mt-4">
+        <textarea value={komentar} onChange={e => setKomentar(e.target.value)} rows={3} maxLength={2000} placeholder="Opombe za proizvodnjo (neobvezno). Na PDF so pod komentarjem tudi prazne črte za ročni vpis." aria-label="Komentar za PDF" className="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm" />
       </Podrazdelek>
       {!!izkljuci.length && <Button variant="neutral" hint="Ponovno omogoči uporabo vseh skupnih komponent" className="mt-2" onClick={() => setIzkljuci([])}>Ponastavi izključitve</Button>}
     </>}
