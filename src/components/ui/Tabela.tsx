@@ -94,6 +94,7 @@ export function TabelaDrsnik({ children, className, style }: { children: ReactNo
 export function TabelaOkvir({ children, className = "" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [preozko, setPreozko] = useState(false);
+  const [visina, setVisina] = useState<number | null>(null);
   useZamrznjenStolpec(ref);
 
   useEffect(() => {
@@ -110,11 +111,40 @@ export function TabelaOkvir({ children, className = "" }: { children: ReactNode;
     return () => ro.disconnect();
   }, []);
 
+  // Široka tabela: okvir je visok toliko, da je na zaslonu cel (tudi spodnji vodoravni drsnik) -
+  // od svojega vrha do vsebine pod njim (npr. lepljiva vrstica Shrani). Če nad tabelo ni dovolj
+  // prostora, ostane okvir visok skoraj cel zaslon (stran se pomakne, da je okvir pod glavo aplikacije).
+  useEffect(() => {
+    const el = ref.current;
+    if (!preozko || !el) {
+      setVisina(null);
+      return;
+    }
+    const main = el.closest("main");
+    const izracunaj = () => {
+      const r = el.getBoundingClientRect();
+      const vrh = r.top + window.scrollY;
+      // Dno vsebine strani (main se lahko raztegne višje od vsebine) + spodnji odmik main
+      const dno = main ? Math.max(r.bottom, ...Array.from(main.children, (c) => c.getBoundingClientRect().bottom)) : r.bottom;
+      const spodaj = dno - r.bottom + (main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 24);
+      const v = Math.floor(window.innerHeight - vrh - spodaj);
+      setVisina(v >= window.innerHeight * 0.5 ? v : null);
+    };
+    const ro = new ResizeObserver(izracunaj);
+    if (main) [main, ...Array.from(main.children)].forEach((c) => ro.observe(c));
+    window.addEventListener("resize", izracunaj);
+    izracunaj();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", izracunaj);
+    };
+  }, [preozko]);
+
   return (
     <div
       ref={ref}
       className={`${preozko ? "max-h-[calc(100dvh-6rem)] overflow-auto" : ""} ${className}`}
-      style={{ "--fp-thead-top": preozko ? "0px" : GLAVA_APLIKACIJE } as CSSProperties}
+      style={{ "--fp-thead-top": preozko ? "0px" : GLAVA_APLIKACIJE, ...(preozko && visina ? { maxHeight: visina } : {}) } as CSSProperties}
     >
       {children}
     </div>

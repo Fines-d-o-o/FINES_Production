@@ -8,13 +8,13 @@ import { ChevronDown, ChevronLeft, Home, Info, Lock, LogOut, Menu, X } from "luc
 import { aktivnaPostavka, findNav, listiNav, parentHref, stranZaDostop, type NavGroup, type NavItem, type NavSekcija } from "@/lib/nav";
 import { DostopContext, POLN_DOSTOP, naloziMojDostop, type Dostop } from "@/lib/dostop";
 import { lahkoZapustim } from "@/lib/neshranjeno";
-import { odjava, useSeja } from "@/lib/auth";
+import { odjava, useObnovaGesla, useSeja } from "@/lib/auth";
 import { supabaseConfigured } from "@/lib/supabase";
 import { APP_VERSION, CHANGELOG } from "@/lib/changelog";
 import { Button, IconButton } from "./ui/Button";
 import { Modal } from "./ui/Modal";
 import { ErrorText, Loading } from "./ui/Notice";
-import { Prijava } from "./Prijava";
+import { NovoGeslo, Prijava } from "./Prijava";
 import { ToastProvider } from "./ui/Toast";
 import { SyncGlava } from "./SyncGlava";
 import { SyncProvider } from "./SyncProvider";
@@ -31,6 +31,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setMenuOpen = (open: boolean) => setMenuOdprtNa(open ? pathname : null);
   const [infoOpen, setInfoOpen] = useState(false);
   const seja = useSeja();
+  // prihod s povezave za novo geslo: seja že obstaja, a najprej mora vpisati novo geslo
+  const obnovaGesla = useObnovaGesla();
   const uid = seja?.user.id ?? null;
   // Dostop prijavljenega po straneh (Podatki → Nastavitve); velja za uporabnika, za katerega je naložen
   const [nalozenDostop, setNalozenDostop] = useState<{ uid: string; dostop?: Dostop; napaka?: string } | null>(null);
@@ -127,6 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Brez prijave aplikacija pokaže samo prijavno okno (podatke ščiti tudi RLS v bazi).
   if (supabaseConfigured && seja === undefined) return <Loading />;
+  if (supabaseConfigured && seja && obnovaGesla.obnova) return <NovoGeslo onKoncano={obnovaGesla.koncaj} />;
   if (supabaseConfigured && !seja) return <Prijava />;
   if (zame?.napaka)
     return (

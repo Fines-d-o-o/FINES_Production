@@ -9,6 +9,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "51.01",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Pozabljeno geslo: na prijavnem oknu povezava »Pozabljeno geslo?« - vpišeš e-mail in »Pošlji povezavo« pošlje e-mail s povezavo za novo geslo. Povezava odpre to aplikacijo z oknom »Novo geslo« (vpis dvakrat, vsaj 8 znakov); po »Shrani geslo« si prijavljen. Novo geslo velja za vse Fines aplikacije (skupna prijava).",
+      "Potekla ali že uporabljena povezava pokaže opozorilo na prijavnem oknu - zahtevaš novo. Sporočilo po pošiljanju je enako ne glede na to, ali račun obstaja.",
+    ],
+  },
+  {
     verzija: "50.10",
     datum: "3. 12. 2026",
     spremembe: [
