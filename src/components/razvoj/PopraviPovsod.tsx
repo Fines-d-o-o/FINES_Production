@@ -37,11 +37,13 @@ type Ctx = {
   pravila: PraviloRazvoja[];
   /** Tabela še ni pripravljena (migracija 050) ali napaka pri branju. */
   napaka: string | null;
+  /** Pravila so prebrana iz baze (vsaj enkrat). */
+  nalozeno: boolean;
   popravi: (u: Ugotovitev) => void;
   izklopi: (p: PraviloRazvoja) => Promise<void>;
 };
 
-const PravilaCtx = createContext<Ctx>({ pravila: [], napaka: null, popravi: () => {}, izklopi: async () => {} });
+const PravilaCtx = createContext<Ctx>({ pravila: [], napaka: null, nalozeno: false, popravi: () => {}, izklopi: async () => {} });
 export const usePravilaRazvoja = () => useContext(PravilaCtx);
 
 const POLJE =
@@ -51,6 +53,7 @@ export function PravilaProvider({ baza, children }: { baza: Baza; children: Reac
   const obvesti = useToast();
   const [pravila, setPravila] = useState<PraviloRazvoja[]>([]);
   const [napaka, setNapaka] = useState<string | null>(null);
+  const [nalozeno, setNalozeno] = useState(false);
   const [okno, setOkno] = useState<Ugotovitev | null>(null);
 
   const osvezi = useCallback(
@@ -59,6 +62,7 @@ export function PravilaProvider({ baza, children }: { baza: Baza; children: Reac
         .then((p) => {
           setPravila(p);
           setNapaka(null);
+          setNalozeno(true);
         })
         .catch((e: Error) => setNapaka(/fp_kos_pravila/.test(e.message) ? "Tabela za pravila razvoja (»Popravi povsod«) še ne obstaja - zaženi migracijo 050_razvoj_pravila.sql." : e.message)),
     [],
@@ -79,7 +83,7 @@ export function PravilaProvider({ baza, children }: { baza: Baza; children: Reac
     },
     [obvesti, osvezi],
   );
-  const vrednost = useMemo<Ctx>(() => ({ pravila, napaka, popravi: setOkno, izklopi }), [pravila, napaka, izklopi]);
+  const vrednost = useMemo<Ctx>(() => ({ pravila, napaka, nalozeno, popravi: setOkno, izklopi }), [pravila, napaka, nalozeno, izklopi]);
 
   return (
     <PravilaCtx.Provider value={vrednost}>

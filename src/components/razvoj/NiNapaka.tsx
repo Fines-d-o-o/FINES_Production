@@ -18,11 +18,13 @@ type Ctx = {
   najdi: (u: Ugotovitev) => Preverjeno | undefined;
   /** null = tabela še ni pripravljena (migracija 049) ali napaka pri branju. */
   napaka: string | null;
+  /** Zapisi so prebrani iz baze (vsaj enkrat). */
+  nalozeno: boolean;
   oznaci: (u: Ugotovitev) => void;
   razveljavi: (z: Preverjeno) => Promise<void>;
 };
 
-const PreverjenoCtx = createContext<Ctx>({ najdi: () => undefined, napaka: null, oznaci: () => {}, razveljavi: async () => {} });
+const PreverjenoCtx = createContext<Ctx>({ najdi: () => undefined, napaka: null, nalozeno: false, oznaci: () => {}, razveljavi: async () => {} });
 export const usePreverjeno = () => useContext(PreverjenoCtx);
 
 const POLJE =
@@ -32,6 +34,7 @@ export function PreverjenoProvider({ children }: { children: ReactNode }) {
   const obvesti = useToast();
   const [zapisi, setZapisi] = useState<Preverjeno[]>([]);
   const [napaka, setNapaka] = useState<string | null>(null);
+  const [nalozeno, setNalozeno] = useState(false);
   const [okno, setOkno] = useState<Ugotovitev | null>(null);
 
   const osvezi = useCallback(
@@ -40,6 +43,7 @@ export function PreverjenoProvider({ children }: { children: ReactNode }) {
         .then((z) => {
           setZapisi(z);
           setNapaka(null);
+          setNalozeno(true);
         })
         .catch((e: Error) => setNapaka(/fp_kos_preverjeno/.test(e.message) ? "Tabela za »Ni napaka« še ne obstaja - zaženi migracijo 049_razvoj_preverjeno.sql." : e.message)),
     [],
@@ -61,7 +65,7 @@ export function PreverjenoProvider({ children }: { children: ReactNode }) {
     },
     [obvesti, osvezi],
   );
-  const vrednost = useMemo<Ctx>(() => ({ najdi, napaka, oznaci: setOkno, razveljavi }), [najdi, napaka, razveljavi]);
+  const vrednost = useMemo<Ctx>(() => ({ najdi, napaka, nalozeno, oznaci: setOkno, razveljavi }), [najdi, napaka, nalozeno, razveljavi]);
 
   return (
     <PreverjenoCtx.Provider value={vrednost}>

@@ -46,6 +46,7 @@ export function GrafLinija({
   naziv,
   visina = 200,
   kompakten = false,
+  prilagodiOs = false,
 }: {
   serije: Serija[];
   /** Oznake osi x (dolžina = število točk). */
@@ -62,6 +63,8 @@ export function GrafLinija({
   visina?: number;
   /** Majhen graf: manjši robovi in pisava, cilj samo z vrednostjo, brez legende. */
   kompakten?: boolean;
+  /** Os y ne začne pri 0, ampak tik pod najmanjšo vrednostjo - da je viden majhen premik velikega števila (npr. 347 → 340). */
+  prilagodiOs?: boolean;
 }) {
   const { ZGORAJ, SPODAJ, LEVO, DESNO, ODMIK_X } = kompakten ? ROBOVI.kompaktno : ROBOVI.obicajno;
   const pisava = kompakten ? "text-[9px]" : "text-[11px]";
@@ -86,7 +89,9 @@ export function GrafLinija({
   const n = Math.max(1, xOznake.length);
   const vse = serije.flatMap((s) => s.vrednosti.filter((v): v is number => v !== null));
   const maxV = Math.max(cilj ?? 0, ...vse, 0);
-  const minV = Math.min(0, ...vse);
+  const najmanj = Math.min(...(cilj !== undefined && cilj > 0 ? [cilj] : []), ...vse);
+  // Prilagojena os: razpon vsaj 10 % največje vrednosti, da en kos razlike ne izgleda kot strmoglavljenje
+  const minV = prilagodiOs && vse.length && najmanj > 0 ? Math.max(0, najmanj - Math.max((maxV - najmanj) * 0.25, maxV * 0.05, 2)) : Math.min(0, ...vse);
   const korak = korakMreze(maxV - minV || 1);
   const yMax = Math.max(korak, Math.ceil(maxV / korak) * korak);
   const yMin = Math.floor(minV / korak) * korak;

@@ -9,6 +9,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "51.02",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Analiza kosovnic - nova kartica »Napredek popravkov« desno zgoraj (ob »Podatki iz ERP«): koliko kosovnic ima ugotovitve, sprememba v zadnjih 7 dneh (zeleno = manj) in mini graf zadnjih 30 dni. Številka je vedno s privzetimi filtri (aktivne kosovnice, privzeta pravila, brez »Ni napaka«) in ne sledi filtrom na strani - tako je primerljiva iz dneva v dan.",
+      "Klik odpre okno z grafom po dnevih (kosovnice z ugotovitvami in kosovnice z napakami; 30 dni, 90 dni ali vse), statistiko (delež aktivnih kosovnic, sprememba v obdobju, odpravljene / nove kosovnice, »Ni napaka« označene) in tabelo po skupinah (Struktura, Količine ...) - začetek obdobja proti danes.",
+      "Posnetek dneva zapiše stran sama, ko so naloženi vsi podatki (kosovnice, izdaje, »Ni napaka«, pravila razvoja); zadnje odprtje dneva velja. Dan, ko analize nihče ne odpre, nima točke. Tooltip točke pove uvoz kosovnic in verzijo analize - nova verzija lahko premakne število brez popravkov. Potrebna migracija 051_razvoj_napredek.sql.",
+    ],
+  },
+  {
     verzija: "51.01",
     datum: "3. 12. 2026",
     spremembe: [

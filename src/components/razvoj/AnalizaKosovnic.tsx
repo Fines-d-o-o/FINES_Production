@@ -30,6 +30,9 @@ import { GumbNiNapaka, PreverjenoProvider, usePreverjeno } from "./NiNapaka";
 import { GumbPopraviPovsod, PravilaProvider, SeznamPravil, usePravilaRazvoja } from "./PopraviPovsod";
 import { uporabiPravila } from "@/lib/razvojPravila";
 import { OgledCtx, OznakaOgleda, useVrsticaOgleda, type Ogled } from "./ogled";
+import { NapredekKosovnic } from "./NapredekKosovnic";
+import { izracunajMetriko, type Metrika } from "@/lib/razvojNapredek";
+import { CHANGELOG } from "@/lib/changelog";
 
 // =====================================================================
 // FILTRI
@@ -106,6 +109,7 @@ function sestaviPod(baza: Baza, sifra: string, out: Set<string>) {
 
 export function AnalizaKosovnic() {
   const { podatki, napredek, napaka } = useBaza();
+  const [metrika, setMetrika] = useState<Metrika | null>(null);
   if (!supabaseConfigured) return <ConfigMissing />;
   return (
     <div className="flex flex-col gap-4">
@@ -116,6 +120,7 @@ export function AnalizaKosovnic() {
             Aplikacija pregleda vse kosovnice iz ERP in predlaga, kje so verjetno napake. Z iskanjem izberi kosovnice, ki te zanimajo (npr. »podstavek FD-86«), in jih primerjaj med seboj.
           </p>
         </div>
+        <NapredekKosovnic metrika={metrika} />
         <PodatkiVir kljuci={["kosovnice", "identi", "izdaje"]} />
       </div>
       {napaka && <ErrorText>{napaka}</ErrorText>}
@@ -128,7 +133,7 @@ export function AnalizaKosovnic() {
       {podatki && (
         <PreverjenoProvider>
           <PravilaProvider baza={podatki.baza}>
-            <Vsebina podatki={podatki} />
+            <Vsebina podatki={podatki} onMetrika={setMetrika} />
           </PravilaProvider>
         </PreverjenoProvider>
       )}
@@ -136,17 +141,29 @@ export function AnalizaKosovnic() {
   );
 }
 
-function Vsebina({ podatki }: { podatki: BazaRazvoja }) {
+function Vsebina({ podatki, onMetrika }: { podatki: BazaRazvoja; onMetrika: (m: Metrika | null) => void }) {
   const { baza, sorodne, uporaba, poraba } = podatki;
   const izAnalize = useMemo(
     () => [...analizirajVse(baza, sorodne), ...ugotovitveSpremljevalcev(baza), ...(poraba ? ugotovitvePorabe(baza, poraba) : [])],
     [baza, sorodne, poraba],
   );
   // Pravila razvoja (»Popravi povsod«): kršitve + nadomestijo ugotovitve analize o isti komponenti v svojem obsegu
-  const { pravila: pravilaRazvoja } = usePravilaRazvoja();
+  const { pravila: pravilaRazvoja, napaka: napakaPravil, nalozeno: pravilaNalozena } = usePravilaRazvoja();
   const vseIzracunane = useMemo(() => uporabiPravila(baza, pravilaRazvoja, izAnalize), [baza, pravilaRazvoja, izAnalize]);
   const [f, setF] = useState<Filtri>(PRIVZETO);
-  const { najdi: preverjena, napaka: napakaPreverjenih } = usePreverjeno();
+  const { najdi: preverjena, napaka: napakaPreverjenih, nalozeno: preverjenoNalozeno } = usePreverjeno();
+  // Napredek popravkov: vedno s privzetimi filtri (aktivne, privzeta pravila, odprte), ne glede na filtre na strani.
+  // Samo ko je vse naloženo brez napak - sicer bi napol naložena stran zapisala napačno število.
+  const metrika = useMemo(() => {
+    if (!poraba || !preverjenoNalozeno || napakaPreverjenih || !pravilaNalozena || napakaPravil) return null;
+    const privzeta = new Set<string>(PRIVZETA_PRAVILA);
+    const vPrivzetih = vseIzracunane.filter((u) => privzeta.has(u.koda) && baza.kosovnice.has(u.kosovnica) && aktivnaKosovnica(baza, u.kosovnica));
+    const odprte = vPrivzetih.filter((u) => !preverjena(u));
+    let aktivnih = 0;
+    for (const k of baza.kosovnice.values()) if (aktivnaKosovnica(baza, k.sifra)) aktivnih++;
+    return izracunajMetriko(odprte, vPrivzetih.length - odprte.length, aktivnih, baza, CHANGELOG[0].verzija);
+  }, [baza, poraba, vseIzracunane, preverjena, preverjenoNalozeno, napakaPreverjenih, pravilaNalozena, napakaPravil]);
+  useEffect(() => onMetrika(metrika), [metrika, onMetrika]);
   const steviloNiNapaka = useMemo(() => vseIzracunane.filter((u) => preverjena(u)).length, [vseIzracunane, preverjena]);
   const vse = useMemo(
     () => (f.preverjanje === "vse" ? vseIzracunane : vseIzracunane.filter((u) => !preverjena(u) === (f.preverjanje === "odprte"))),
