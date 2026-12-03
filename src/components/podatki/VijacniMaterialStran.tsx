@@ -25,6 +25,7 @@ import { ConfigMissing, ErrorText, Loading, WarningText } from "@/components/ui/
 import { SortTh, TabelaOkvir, useRazvrscanje, type Razvrscanje } from "@/components/ui/Tabela";
 import { useToast } from "@/components/ui/Toast";
 import { Zavihki } from "@/components/ui/Zavihki";
+import { useEsc } from "@/components/ui/useEsc";
 
 type Pogled = "zaloga" | "zgodovina";
 type StolpecMat = "sifra" | "naziv" | "lokacija" | "zaloga" | "spremenjeno" | "spremenil";
@@ -626,14 +627,7 @@ function GumbLokacija({
   const aktiven = value !== VSE;
   const izbrana = options.find((o) => o.value === value)?.label ?? value;
 
-  useEffect(() => {
-    if (!odprto) return;
-    const ob = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOdprto(false);
-    };
-    document.addEventListener("keydown", ob);
-    return () => document.removeEventListener("keydown", ob);
-  }, [odprto]);
+  useEsc(odprto, () => setOdprto(false));
 
   return (
     <div className="shrink-0 sm:hidden">

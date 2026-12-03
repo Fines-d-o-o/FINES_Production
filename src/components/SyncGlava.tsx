@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FolderOpen, Loader2, RefreshCw } from "lucide-react";
 import { useSync, type SkupnoStanje, type StanjeDatoteke, type SyncDatoteka } from "./SyncProvider";
 import { Button } from "./ui/Button";
+import { useEsc } from "./ui/useEsc";
 
 // =====================================================================
 // SKUPNO: barve stanja in zapis časa
@@ -62,6 +63,7 @@ export function PikaStanja({ stanje, className = "" }: { stanje: StanjeDatoteke 
 export function SyncGlava() {
   const sync = useSync();
   const [odprt, setOdprt] = useState(false);
+  useEsc(odprt, () => setOdprt(false));
   const okvir = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -69,13 +71,8 @@ export function SyncGlava() {
     const klik = (e: MouseEvent) => {
       if (okvir.current && !okvir.current.contains(e.target as Node)) setOdprt(false);
     };
-    const tipka = (e: KeyboardEvent) => e.key === "Escape" && setOdprt(false);
     document.addEventListener("mousedown", klik);
-    document.addEventListener("keydown", tipka);
-    return () => {
-      document.removeEventListener("mousedown", klik);
-      document.removeEventListener("keydown", tipka);
-    };
+    return () => document.removeEventListener("mousedown", klik);
   }, [odprt]);
 
   const nesinhronizirane = sync.datoteke.filter((d) => d.stanje !== "sinhronizirano").map((d) => d.naslov);

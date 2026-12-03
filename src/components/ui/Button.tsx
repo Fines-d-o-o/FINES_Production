@@ -26,7 +26,8 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "title"> & {
   hint: string;
   variant?: ButtonVariant;
   icon?: LucideIcon;
-  size?: "md" | "lg";
+  /** sm = 32 px, samo za dejanja v vrstici tabele (pod opisom, ob podatku). */
+  size?: "sm" | "md" | "lg";
   children?: ReactNode;
 };
 
@@ -40,7 +41,7 @@ export function Button({
   type = "button",
   ...rest
 }: Props) {
-  const sizing = size === "lg" ? "h-12 px-5 text-base" : "h-10 px-4 text-sm";
+  const sizing = size === "lg" ? "h-12 px-5 text-base" : size === "sm" ? "h-8 gap-1.5 px-3 text-xs" : "h-10 px-4 text-sm";
   return (
     <button
       type={type}
@@ -49,7 +50,7 @@ export function Button({
       className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${sizing} ${VARIANTS[variant]} ${className}`}
       {...rest}
     >
-      {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />}
+      {Icon && <Icon className={`${size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} shrink-0`} aria-hidden />}
       {children}
     </button>
   );

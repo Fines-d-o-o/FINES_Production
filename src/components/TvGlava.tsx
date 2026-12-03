@@ -9,6 +9,7 @@ import { casSync } from "./SyncGlava";
 import { useStanjeTv } from "./TvProvider";
 import { Button } from "./ui/Button";
 import { StanjeIkona } from "./ui/StanjeIkona";
+import { useEsc } from "./ui/useEsc";
 
 /**
  * Okrogel gumb FIN:TV v glavi (levo od Sync): ikona stanja objav v kotu (StanjeIkona), klik odpre seznam skupin
@@ -18,6 +19,7 @@ import { StanjeIkona } from "./ui/StanjeIkona";
 export function TvGlava() {
   const tv = useStanjeTv();
   const [odprt, setOdprt] = useState(false);
+  useEsc(odprt, () => setOdprt(false));
   const okvir = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -25,13 +27,8 @@ export function TvGlava() {
     const klik = (e: MouseEvent) => {
       if (okvir.current && !okvir.current.contains(e.target as Node)) setOdprt(false);
     };
-    const tipka = (e: KeyboardEvent) => e.key === "Escape" && setOdprt(false);
     document.addEventListener("mousedown", klik);
-    document.addEventListener("keydown", tipka);
-    return () => {
-      document.removeEventListener("mousedown", klik);
-      document.removeEventListener("keydown", tipka);
-    };
+    return () => document.removeEventListener("mousedown", klik);
   }, [odprt]);
 
   const skupine = SKUPINE_TV.map((s) => ({ s, ocena: ocenaSkupine(s, tv.komponente, tv.opravila) }));

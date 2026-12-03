@@ -72,6 +72,7 @@ import { useToast } from "@/components/ui/Toast";
 import { PodatkiVir } from "@/components/PodatkiVir";
 import { usePoSyncu, useSync } from "@/components/SyncProvider";
 import { Zavihki } from "@/components/ui/Zavihki";
+import { useEsc } from "@/components/ui/useEsc";
 
 type Pogled = "material" | "po_nalogih" | "nalogi";
 type Razvrsti = "starost" | "rok";
@@ -1539,15 +1540,9 @@ function Zaslon({
   }
   useEffect(() => {
     const t = setInterval(() => setUra(new Date()), 30 * 1000);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onZapri();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      clearInterval(t);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onZapri]);
+    return () => clearInterval(t);
+  }, []);
+  useEsc(true, onZapri);
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-ink-100">

@@ -57,3 +57,22 @@ export function poisciSifraNaziv(iskanje: string, sifra: string | null, naziv: s
   if (s.length !== (sifra ?? "").length) rezultat.sifra = [];
   return rezultat;
 }
+
+// ---------------------------------------------------------------------
+// Iskanje izdelkov in kosovnic, kjer je število v nazivu velikost / model (HTB-5 ni HTB-10):
+// samostojno kratko število (1-3 mesta) se ujema s CELIM številom v nazivu (vodilne ničle ne štejejo:
+// "5" najde "HTB-5" in "OC-B-05HTB", ne pa "OC-B-10-HTB" ali "M15") ali z začetkom šifre ("100", "099");
+// daljše število kjerkoli v šifri ali RISP šifri; ostale besede kot ujemaIskanje (delno, brez šumnikov).
+// ---------------------------------------------------------------------
+
+export function ujemaIzdelek(iskanje: string, sifra: string | null, naziv: string | null, risp?: string | null): boolean {
+  const besede = normaliziraj(iskanje).split(/\s+/).filter(Boolean);
+  if (!besede.length) return true;
+  const n = normaliziraj(naziv ?? "");
+  const s = normaliziraj(sifra ?? "");
+  const stevila = new Set((n.match(/\d+/g) ?? []).map((x) => String(Number(x))));
+  return besede.every((b) => {
+    if (/^\d{1,3}$/.test(b)) return stevila.has(String(Number(b))) || s.startsWith(b);
+    return n.includes(b) || obsegVSifri(b, s) !== null || (!!risp && /^\d{4,}$/.test(b) && risp.includes(b));
+  });
+}

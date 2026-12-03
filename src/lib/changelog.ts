@@ -9,6 +9,104 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "50.10",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Analiza kosovnic - primerjava s sorodnimi upošteva tudi podsestave: pravila »Količina drugačna od sorodnih«, »Manjka komponenta« in »Drugače od sorodnih z isto oznako« javijo napako samo, če razlika obstaja tudi v celem drevesu (s ploščami, osnovami ...). Prej se je primerjal samo neposredni nivo - npr. 100-603.1007 ima 2 ventilatorja 005-10022 neposredno, sorodne 1, a vse imajo še enega v plošči 099-10110 (100-603.1009 je kazala »nima«, čeprav ga ima). Izpadlo je 17 takšnih ugotovitev.",
+      "»Katere so sorodne?«: stolpec »Neposredno« (po tem primerja pravilo) in nov stolpec »S podsestavi« (skupaj v celem drevesu). »nima« pomeni, da komponente ni nikjer; »—« pomeni, da je ni na tem nivoju, je pa v podsestavu.",
+    ],
+  },
+  {
+    verzija: "50.09",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Analiza kosovnic - »Popravi povsod«: pod ugotovitvijo, kjer je jasno, kakšna bi morala biti kosovnica (količina od sorodnih ali sorodnih z isto oznako, manjkajoča komponenta, potrjena poraba, del za drug model, neaktivna komponenta), gumb odpre okno s popravkom (npr. 003-10016 mora biti 2×) in obsegom: klasifikat, oznake iz naziva (REFRESH, PA ...), osnovna šifra, samo aktivne. Takoj pokaže VSE kosovnice v obsegu - popraviti, ustreza ali preveri (del iste vrste, v podsestavu) - tudi tiste, ki jih analiza sama ni našla.",
+      "Privzeti obseg je ozek: oznake, ki razložijo ugotovitev (npr. vse PA Refresh), sicer različice iste osnovne šifre (100-601.*); neaktivna komponenta ne sme biti nikjer. Široko pravilo (več kot 20 popravkov ali obseg samo po klasifikatu) je treba pred shranjevanjem izrecno potrditi - sorodne so dokaz samo za podobne kosovnice. Predlog je samo pri celih količinah (kosi); pri porabi samo, ko je material v enem sestavu.",
+      "Seznam popravkov za ERP (Excel): kosovnica, komponenta, zdaj → novo, sprememba (dodaj, spremeni količino, odstrani, zamenjaj z).",
+      "Shrani kot pravilo razvoja (z razlogom): pravilo se preverja ob vsakem uvozu na vseh kosovnicah v obsegu in na osnutkih v Generiranju (obseg po osnovni šifri pri novi šifri ne velja). Kršitve so v novi kartici »Pravila razvoja«; ugotovitve analize o tej komponenti v teh kosovnicah se ne prikazujejo več - o njih je odločilo pravilo. Nov zavihek »Pravila razvoja«: seznam pravil s številom kosovnic za popravek, skupni seznam popravkov za ERP in izklop pravila. Potrebna migracija 050_razvoj_pravila.sql.",
+    ],
+  },
+  {
+    verzija: "50.08",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Analiza kosovnic - novo pravilo »Drugače od sorodnih z isto oznako«: primerja kosovnico s sorodnimi, ki imajo isto oznako v nazivu (Refresh, PA, WT, E1 ...). Prej je pravilo količin gledalo samo večino vseh sorodnih - npr. 100-601.1012 FB5-S CL L PA Refresh ima 1 o-ring 003-10016, večina sorodnih FB5 tudi 1, zato napaka ni bila vidna; vse sorodne Refresh pa imajo 2.",
+      "Primerjava v oknu (Primerjaj s sorodnimi): matrika zapolni višino okna do noge, zato je vodoravni drsnik vedno viden - prej je bil na dnu matrike pod robom okna. Primerjava (v oknu in na zavihku) ima iskanje »Komponenta« po šifri, nazivu ali RISP in Ponastavi filtre; če so zadetki skriti, ker so povsod enaki, to pove.",
+      "Sorodne kosovnice so samo istega klasifikata: peč 100 se primerja samo s pečmi 100 (prej tudi z osnovo 099, kar ni primerljivo), osnova z osnovami; unikati in prototipi (110, 111) tudi s 100. Velja za pravila »sorodni«, »Primerjaj s sorodnimi« in matriko. Zavihek Primerjava primerja zadetke iskanja enega klasifikata (100, če sta vsaj dva) in pove, koliko zadetkov drugih klasifikatov ni zraven.",
+      "Pogoji: vsaj 3 sorodne z oznako imajo vse enako količino (ali komponento, ki je tu ni), med sorodnimi brez oznake jih ima toliko največ četrtina; samo cele količine, številke niso oznake. Kjer bi z isto oznako odstopale več kot 2 komponenti, gre za drug model ali velikost (FB10 proti FB5) in se ne javi. V »Katere so sorodne?« so sorodne z oznako označene.",
+    ],
+  },
+  {
+    verzija: "50.07",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Analiza kosovnic - nova kartica »Spremljevalci«: aplikacija se iz kosovnic sestavov sama nauči delov, ki so vedno v paru (uvodnica + matica uvodnice, podložka zobata M8 + matica M8, LED trak + ALU profil, motor + semering + ohišje semeringa, osnova + embalaža ...). Par velja samo, če je količina vezana: drugi del je ob prvem v vsaj 90 % sestavov, vedno v istem razmerju, pri vsaj 3 različnih količinah in v vsaj 5 različnih sestavih - naključni pari (vse, kar je v isti družini peči) tega ne izpolnijo.",
+      "»Manjka spremljevalec«: kosovnica ima prvi del, drugega pa nima - niti v podsestavu, niti v nadrejenem sestavu (npr. navarilni vijak v zvarjencu, matica v sestavu nad njim), niti dela iste vrste. »Spremljevalec v drugi količini«: oba dela, a v drugem razmerju (samo pri kosih, ne pri metrih). »Kje sta skupaj?« pokaže vse sestave s parom in količini obeh.",
+      "Generiranje kosovnic - Kontrola preveri spremljevalce tudi na novi kosovnici (dodaš motor, manjka semering).",
+    ],
+  },
+  {
+    verzija: "50.06",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Analiza kosovnic - navigacija: kosovnica, njeni sestavi, sorodne in primerjava s sorodnimi se odpirajo v ISTEM oknu kot pot (na vrhu drobtine: seznam → kosovnica → sestav / primerjava; klik na člen te vrne tja), v nogi »Nazaj na …« in Zapri. Primerjava s sorodnimi ne preskoči več na zavihek Primerjava - zavihek pod oknom ostane, kjer si bil.",
+      "Kje sem ostal: zadnja odprta kosovnica (in ugotovitev) je v seznamih Po kosovnicah, Vse ugotovitve in Plan popravkov poudarjena, ogledane imajo oko pred šifro; po zaprtju okna se seznam pomakne do nje. Zavihki ob menjavi ohranijo razvrstitev, razprte vrstice in mesto na strani.",
+      "Klik na ugotovitev v »Vse ugotovitve« odpre kosovnico s to ugotovitvijo poudarjeno in razprto. Zavihek Primerjava na vrhu jasno pove, kaj primerja (iskanje, filtri, samo končni izdelki).",
+      "Drevo kosovnice v oknu ima iskanje »Poišči komponento«: zadetki so rumeni, sestavi z zadetki se razprejo, ▲▼ premika med zadetki (kot pri Primerjavi kosovnic).",
+      "Generiranje kosovnic: »pokaži v drevesu« (iz Poti, Sprememb, Novih identov, Kontrole) na zavihku Kosovnica pokaže »Prišel si iz … - Nazaj«; zavihki ohranijo stanje.",
+      "Vsa aplikacija: Esc zapre samo zgornje okno (prej je Esc v oknu nad oknom zaprl obe, npr. »Ni napaka« in kosovnico).",
+    ],
+  },
+  {
+    verzija: "50.05",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Analiza kosovnic - »Ni napaka«: pod opisom vsake ugotovitve je gumb, s katerim ugotovitev, ki si jo preveril in je pravilna (npr. del za HV-B se res uporablja v HV-C), označiš z opombo - za to kosovnico ali povsod, kjer je ta komponenta. Takšna se ne prikazuje več v karticah, tabelah, planu popravkov in izvozu.",
+      "Nov filter »Ugotovitve«: Odprte (privzeto) / Ni napaka / Vse. Pri označenih je vidno, kdo in zakaj, in gumb Razveljavi.",
+      "Dejanja pod ugotovitvijo (»Ni napaka«, »Razveljavi«, »Katere so sorodne?« / »Kateri nalogi?«) so pravi gumbi (manjši, 32 px), ne več obarvan tekst.",
+    ],
+  },
+  {
+    verzija: "50.04",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Analiza kosovnic - nova kartica »Poraba v proizvodnji«: kosovnica se primerja z dejansko porabo na zaključenih nalogih (vir Izdaje v proizvodnjo: planirano iz kosovnice ob odprtju naloga proti dejansko izdanemu).",
+      "Napaka (»Doizdano v proizvodnji« / »Izdano manj kot v kosovnici«) samo za material v kosih, ko je na VSEH (vsaj 2) nalogih artikla na kos izdelka enaka razlika v celih kosih (npr. napa 100-581.1001: vedno 4 uvodnice namesto 3). Metri cevi, pločevina, različne razlike po nalogih ali odstopanje samo na delu nalogov so »Preveri porabo« (namig) - lahko kosovnica, lahko beleženje izdaj.",
+      "»Kateri nalogi?« pod ugotovitvijo odpre seznam nalogov s planirano, porabljeno količino in razliko. Ugotovitve, kjer kosovnica zdaj že ustreza dejanski porabi, se ne prikažejo. Odstopanje na enem samem nalogu je pravilo »Odstopanje porabe (posamezno)«, privzeto izklopljeno. Zgodovina izdaj se hrani od 27. 11. 2026 in raste z vsakim uvozom.",
+    ],
+  },
+  {
+    verzija: "50.03",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Analiza kosovnic: kartice Struktura / Količine / Status identov / Odstopanje od sorodnih so privzeto vklopljene, klik skrije njihove ugotovitve (prej je bilo brez izbrane kartice prikazano vse). Enako Plan popravkov: kartice rokov so vklopljene, »Še ni na planu« privzeto izklopljena, dodan Ponastavi filtre.",
+      "Analiza - Primerjava: matrika ima lasten drsnik, visok kot zaslon (vidna oba robova), in gumb Cel zaslon (Esc zapre). Komponenta ostane ob drsenju v desno vidna s šifro in nazivom; nazivi kosovnic so v glavi stolpcev (z »odpri«) in ostanejo vidni ob drsenju navzdol.",
+      "Analiza - iskanje kosovnic: število v iskanju se ujema s celim številom v nazivu (»HTB 5 NEW« najde HTB-5 in OC-B-05HTB, ne pa OC-B-10-HTB ali šifre, ki vsebuje 5). Primerjava iz iskanja primerja samo končne izdelke, če so med zadetki.",
+    ],
+  },
+  {
+    verzija: "50.02",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Generiranje kosovnic - nov zavihek »Pot do izdelka«: aplikacija primerja naziv novega izdelka s predlogo (npr. HTB-5 NEW → HTB-5 NEW WT = +WT) in za vsako oznako predlaga, kaj spremeniti v kosovnici. Znanje se nauči iz obstoječih kosovnic: izdelki, ki se v nazivu razlikujejo samo po tej oznaki (npr. FBM-60S → FBM-60S WT), pokažejo recept opcije (WT = + Črpalka vlaženja iz rezervoarja vode, 4 od 5 parov). Pari, ki recepta nimajo, so prikazani - pogosto napaka v kosovnici.",
+      "Pot do izdelka: vprašalnik opcij iz kataloga opcijske opreme (identi OP-…: WT, L, UP1, CL, E1 ...) - klik doda oznako; koraki z izbiro in podporo (koliko parov), »Uporabi izbrane korake«; del, naučen na drugem modelu (npr. OC-A v peči OC-B), ponudi del za pravi model, nov ident (kopija) ali uporabo kot je; značilnosti oznake (kaj imajo izdelki z oznako pogosto, drugi redko) in iskanje po funkciji (npr. »rezervoar vode«) za povsem nove stvari. Pri predlogah je vidna razlika v nazivu (+WT, −E1).",
+      "Analiza kosovnic: iskanje in nova filtra Vrsta izdelka, Model, Družina (iz šifranta, različice dobijo podatek iz osnovne šifre) prikažejo vse najdene kosovnice - tudi brez ugotovitev; ugotovitve v njihovih sestavih (vrata, plošča elektro ...) so v stolpcu »V sestavih« in se razprejo pod izdelkom. Prej so bili sestavi prikazani kot samostojni zadetki, izdelek brez ugotovitev pa ni bil viden.",
+      "Analiza: pri »Količina drugačna od sorodnih« in »Manjka glede na sorodne« gumb »Katere so sorodne?« pokaže vse sorodne kosovnice s količino komponente, podobnostjo in besedami v nazivu, ki jih ta kosovnica nima (pogosto razložijo razliko, npr. 10HTB proti 05HTB), z gumbom za primerjavo v matriki; v izvozu so sorodne s količinami.",
+      "Analiza - nov pogled »Plan popravkov«: kosovnice z ugotovitvami v nalogih, ki so na delovnem planu (proizvodnja, montaža, elektro montaža, testiranje), z rokom = prvi začetek naloga na planu. Kartice Že v delu / Ta teden / Naslednji teden / Kasneje / Še ni na planu, razvrstitev po kosovnicah ali po krovnih nalogih, izvoz v Excel.",
+    ],
+  },
+  {
+    verzija: "50.01",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Nov modul RAZVOJ → Kosovnice z dvema stranema: Analiza kosovnic in Generiranje kosovnic.",
+      "Analiza kosovnic: pregleda vse kosovnice iz ERP in predlaga verjetne napake - sestav brez kosovnice, podvojena postavka, postavka brez proizvodne šifre, neaktivna ali nepotrjena komponenta v aktivnem sestavu, del za drug model (npr. OC-A v OC-B), količina 0, premalo / preveč materiala za razrez (l=... v nazivu), manjkajoča komponenta in drugačna količina glede na sorodne kosovnice (podobna sestava). Vsaka ugotovitev pove, zakaj je bila najdena; sestav, uporabljen v več izdelkih, je javljen enkrat (»v izdelkih: N«).",
+      "Analiza: iskanje kosovnic (npr. »podstavek FD-86«) z obsegom »z vsemi sestavi«, kartice po skupinah, filtri resnost / pravila / klasifikat / status, pogledi Po kosovnicah, Vse ugotovitve in Primerjava (matrika komponente × izbrane kosovnice, rdeče manjka, rumeno drugačna količina, tudi razvito do kosov). Klik na kosovnico odpre ugotovitve, drevo z oznakami, sorodne kosovnice in kje je uporabljena. Izvoz v Excel.",
+      "Generiranje kosovnic: nov izdelek iz podobnega - predlogi predloge po nazivu, kopija celotne kosovnice, urejanje v drevesu (zamenjaj, dodaj, odstrani / vrni, količina), »Najdi in zamenjaj« v nazivih (npr. 400V/3N → 230V/1N poišče obstoječe idente ali označi nove). Ko se spremeni skupni sestav, ga aplikacija sama označi za nov ident (NOV-n) - ali po izbiri »spremeni obstoječega« z opozorilom, na koliko izdelkov vpliva; ponudi tudi obstoječ sestav z enakimi komponentami.",
+      "Generiranje: zavihki Spremembe za ERP (kaj spremeniti po kopiranju predloge, po sestavih), Novi identi (kopija od, preimenovanje, opozorilo na enak naziv) in Kontrola (pravila iz Analize na novi kosovnici). Izvoz v Excel v enaki obliki kot izvoz Kosovnice.xlsx iz ERP + listi sprememb, novih identov in kontrole; kosovnica, urejena v Excelu, se uvozi nazaj. Osnutki se shranijo v bazo (skripta 048) in sproti v brskalnik.",
+    ],
+  },
+  {
     verzija: "49.02",
     datum: "3. 12. 2026",
     spremembe: [

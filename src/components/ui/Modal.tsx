@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { IconButton } from "./Button";
+import { useEsc } from "./useEsc";
 
 /**
  * Standardno okno. Na telefonu (pod sm) zavzame cel zaslon, da je dovolj prostora za vnos;
@@ -26,14 +27,8 @@ export function Modal({
   /** Gumbi na dnu okna - ne drsijo z vsebino. */
   noga?: ReactNode;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  // Esc zapre samo zgornje okno (okno nad oknom ne zapre obeh)
+  useEsc(open, onClose);
 
   if (!open) return null;
   const okno = (

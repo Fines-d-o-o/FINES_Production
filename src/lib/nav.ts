@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Bolt, Boxes, BriefcaseBusiness, CalendarClock, ChartColumn, TrendingUp, BookOpen, CalendarRange, ClipboardCheck, Database, Factory, Footprints, Gauge, GitCompareArrows, GraduationCap, Grid3x3, ListOrdered, PackageCheck, PackageSearch, PackageX, RefreshCw, ShieldCheck, Tv, UserCog, Warehouse } from "lucide-react";
+import { Bolt, Boxes, BriefcaseBusiness, CalendarClock, ChartColumn, TrendingUp, BookOpen, CalendarRange, ClipboardCheck, CopyPlus, Database, FlaskConical, Factory, Footprints, Gauge, GitCompareArrows, GraduationCap, Grid3x3, ListOrdered, PackageCheck, PackageSearch, PackageX, RefreshCw, ScanSearch, ShieldCheck, Tv, UserCog, Warehouse } from "lucide-react";
 
 export type NavItem = {
   label: string;
@@ -204,6 +204,29 @@ export const NAV: NavGroup[] = [
             href: "/skladisce/doizdaja",
             icon: PackageSearch,
             hint: "Prevzet material, ki ga še izdati",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    label: "Razvoj",
+    icon: FlaskConical,
+    sekcije: [
+      {
+        label: "Kosovnice",
+        items: [
+          {
+            label: "Analiza kosovnic",
+            href: "/razvoj/kosovnice/analiza",
+            icon: ScanSearch,
+            hint: "Poišči verjetne napake v kosovnicah",
+          },
+          {
+            label: "Generiranje kosovnic",
+            href: "/razvoj/kosovnice/generiranje",
+            icon: CopyPlus,
+            hint: "Nova kosovnica iz podobnega izdelka",
           },
         ],
       },
