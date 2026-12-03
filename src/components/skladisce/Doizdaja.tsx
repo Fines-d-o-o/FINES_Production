@@ -549,6 +549,7 @@ function DoizdajaInner() {
                 <div className="w-full sm:w-64">
                   <MultiSelect
                     label="Ne štej v delež izdanega"
+                    prazno="Nobena - štejem vse"
                     options={rezultat.skupine}
                     oznaka={(s) => skupinaSKlasifikatom(s, rezultat.klasifikati)}
                     value={izlocene}

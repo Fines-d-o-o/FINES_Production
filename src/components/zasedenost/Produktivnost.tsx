@@ -79,7 +79,7 @@ import { TvPovezava } from "@/components/TvPovezava";
 import { Zavihki } from "@/components/ui/Zavihki";
 import { usePoSyncu } from "@/components/SyncProvider";
 import { Button, IconButton } from "@/components/ui/Button";
-import { FilterCheckbox, FilterIskanje, FilterIzbira, FilterPreklopnik, FilterVrstica } from "@/components/ui/Filtri";
+import { FilterCheckbox, FilterIskanje, FilterIzbira, FilterPolje, FilterPreklopnik, FilterVrstica } from "@/components/ui/Filtri";
 import { Izvoz } from "@/components/ui/Izvoz";
 import { Modal } from "@/components/ui/Modal";
 import { ConfigMissing, Loading, WarningText } from "@/components/ui/Notice";
@@ -606,6 +606,18 @@ function ZakljuceniKrovni({
             placeholder="Krovni, nalog, izdelek ..."
             hint="Išči po krovnem, delovnem nalogu, nazivu ali šifri izdelka (npr. FBM)"
           />
+          <FilterPolje label="Prikaz">
+            <Button
+              hint="Ponastavi filtre na privzete"
+              variant="neutral"
+              onClick={() => {
+                setIskanje("");
+                onObdobje(String(DNI_ZAKLJUCENI) as ObdobjeZak);
+              }}
+            >
+              Ponastavi filtre
+            </Button>
+          </FilterPolje>
           <Izvoz
             className="ml-auto"
             spomin="produktivnost-zakljuceni"
@@ -1503,6 +1515,11 @@ function KontrolaProduktivnosti({
           onChange={onSamoObdobje}
           hint="Pokaži samo krovne, planirane ali delane v obdobju"
         />
+        <FilterPolje label="Prikaz">
+          <Button hint="Ponastavi filtre na privzete" variant="neutral" onClick={() => onSamoObdobje(true)}>
+            Ponastavi filtre
+          </Button>
+        </FilterPolje>
         <Izvoz
           spomin="produktivnost-kontrola"
           formati={[

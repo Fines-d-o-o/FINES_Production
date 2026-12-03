@@ -9,6 +9,26 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "49.02",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Dobavni rok: filtri tabele (Iskanje, Material, Ne štej materiala, Ponastavi, Izvoz) so v kartici s kosovnico, tik nad tabelo. Zgoraj ostaneta samo izdelek in število kosov.",
+      "Dobavni rok: značke stanja v povzetku (Na zalogi, Pride pravočasno, Potrebna proizvodnja, Ni naročeno ...) so filtri - klik pokaže v tabeli samo ta stanja, več izbir hkrati.",
+      "Dobavni rok: tabela »Material je rezerviran za plan« je privzeto zložena v eno vrstico; razpre se s klikom nanjo ali na značko Rezervirano za plan.",
+    ],
+  },
+  {
+    verzija: "49.01",
+    datum: "3. 12. 2026",
+    spremembe: [
+      "Pripravljenost materiala → Dobavni rok: polizdelki (096 / 097 / 099) se izdelajo v proizvodnji, zato namesto »Ni naročeno« pišejo »Potrebna proizvodnja«. Isti izraz velja v zavihkih Po nalogih in Po materialu ter v izvozih.",
+      "Dobavni rok: prosta zaloga polizdelka upošteva tudi ERP »Planirana količina (proizvodnja)« - material na vseh odprtih nalogih, tudi tistih, ki niso v planu (npr. 097-10446: zaloga 30, na nalogih 13, prosto 17).",
+      "Dobavni rok: nov stolpec Proizvodnja - odprti delovni nalogi za polizdelek (nalog, krovni, še izdelati, status, začetek v planu ali »ni v planu«) oz. »na krovnem nalogu«, če polizdelek nima svojega naloga. Klik na vrstico pokaže vse naloge in rok ERP.",
+      "Dobavni rok: iskanje po kosovnici in filter Material (Vse / Kovinski deli 096 · 097 / Sestavi 099 / Kupljen material) - ob filtriranju se kosovnica pokaže kot seznam po identih (isti ident iz več sestavov seštet). Izvoz sledi prikazu.",
+      "Dobavni rok: gumb Ponastavi filtre. Filtri »Ne štej …« pri praznem izboru pišejo »Nobena - štejem vse« namesto zavajajočega »Vse«.",
+    ],
+  },
+  {
     verzija: "48.01",
     datum: "2. 12. 2026",
     spremembe: [

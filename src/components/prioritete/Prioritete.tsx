@@ -662,6 +662,26 @@ function PrioriteteInner() {
                   label="Vsi identi"
                   hint="Prikaži tudi polizdelke in rezervne dele"
                 />
+                <FilterPolje label="Prikaz">
+                  <Button
+                    hint="Ponastavi filtre in nastavitve na privzete"
+                    variant="neutral"
+                    onClick={() => {
+                      setIskanje("");
+                      setGrupe([]);
+                      setStatusi(["MANJKA", "ZAMUJA", "PREGLEJ", "V_DELU"]);
+                      shraniNastavitve({ tednov: 5, zamikDni: 0 }); // privzeto v preberiNastavitvePrioritet
+                      setVkljuciNepotrjena(false);
+                      setSamoNepregledano(false);
+                      setNormativZas("vsi");
+                      setSamoVezani(true);
+                      setPoKrovnih(false);
+                      setSamoIzdelki(true);
+                    }}
+                  >
+                    Ponastavi filtre
+                  </Button>
+                </FilterPolje>
               </FilterVrstica>
               <Izvoz
                 key={pogled}

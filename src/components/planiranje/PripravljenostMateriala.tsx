@@ -9,6 +9,7 @@ import { ujemaIskanje } from "@/lib/iskanje";
 import {
   LEGENDA_KOLICIN,
   OPIS_STANJA_MAT,
+  jePolizdelek,
   STANJA,
   STOLPCI_KOLICIN,
   materialKrovnega,
@@ -463,6 +464,7 @@ function PripravljenostInner() {
               <div className="w-full sm:w-64">
                 <MultiSelect
                   label="Ne štej materiala"
+                  prazno="Nobena - štejem vse"
                   options={skupine}
                   oznaka={(s) => skupinaSKlasifikatom(s, klasifikati)}
                   value={izlocene}
@@ -858,7 +860,7 @@ function MaterialKrovnega({
                     <PrideCelica v={v} danes={danes} />
                   </td>
                   <td className="px-2 py-1.5">
-                    <Znacka stanje={v.stanje} />
+                    <Znacka stanje={v.stanje} polizdelek={jePolizdelek(v.ident, v.skupina)} />
                   </td>
                 </tr>
               ))}
@@ -1019,7 +1021,7 @@ function PoMaterialu({ material, danes }: { material: MaterialPripravljenost[]; 
                       {m.krovni.join(", ")}
                     </td>
                     <td className="px-2 py-1.5">
-                      <Znacka stanje={m.stanje} />
+                      <Znacka stanje={m.stanje} polizdelek={jePolizdelek(m.ident, m.skupina)} />
                     </td>
                   </tr>
                   {razprt && (
@@ -1178,7 +1180,7 @@ function PodrobnostiMateriala({ m, danes }: { m: MaterialPripravljenost; danes: 
                     <PrideCelica v={v} danes={danes} />
                   </td>
                   <td className="px-2 py-1.5">
-                    <Znacka stanje={v.stanje} />
+                    <Znacka stanje={v.stanje} polizdelek={jePolizdelek(v.ident, v.skupina)} />
                   </td>
                 </tr>
               ))}
@@ -1555,7 +1557,7 @@ function MaterialNaloga({ n, danes }: { n: NalogPotrebe; danes: IsoDate }) {
                 <PrideCelica v={v} danes={danes} />
               </td>
               <td className="px-2 py-1">
-                <Znacka stanje={v.stanje} />
+                <Znacka stanje={v.stanje} polizdelek={jePolizdelek(v.ident, v.skupina)} />
               </td>
             </tr>
           ))}

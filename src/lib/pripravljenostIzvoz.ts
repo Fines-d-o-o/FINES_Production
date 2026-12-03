@@ -5,6 +5,8 @@ import { KRATKA_VRSTA_ROKA } from "./dobave";
 import { asciiIme, prenesiDatoteko } from "./prenos";
 import {
   OPIS_STANJA_MAT,
+  jePolizdelek,
+  opisStanjaMat,
   STOLPCI_KOLICIN as K,
   kompletenTxt,
   materialKrovnega,
@@ -62,7 +64,7 @@ export const vseVrstice = (krovni: KrovniPripravljenost[], danes: IsoDate): Vrst
       [K.manjka.ime]: kol(v.manjka),
       Naročila: v.dobave.map((d) => `${d.stevilka} ${d.dobavitelj ?? ""} ${d.rok ? formatShort(d.rok) : "brez roka"}`).join("; "),
       Pride: prihodTxt({ ...v, imaDobave: v.dobave.length > 0 }, danes, formatShort),
-      Stanje: OPIS_STANJA_MAT[v.stanje],
+      Stanje: opisStanjaMat(v.stanje, jePolizdelek(v.ident, v.skupina)),
     })),
   );
 
@@ -80,7 +82,7 @@ export const vrsticeMaterialaKrovnega = (k: KrovniPripravljenost, danes: IsoDate
       .map((d) => `${d.stevilka} ${d.dobavitelj ?? ""} ${kol(d.kolicina)} ${d.rok ? formatShort(d.rok) : "brez roka"}${d.vrsta_roka ? ` (${KRATKA_VRSTA_ROKA[d.vrsta_roka]})` : ""}`)
       .join("; "),
     Prihod: prihodTxt({ ...m, imaDobave: m.narocila.length > 0 }, danes, formatShort),
-    Stanje: OPIS_STANJA_MAT[m.stanje],
+    Stanje: opisStanjaMat(m.stanje, jePolizdelek(m.ident)),
   }));
 
 export const vrsticeMateriala = (material: MaterialPripravljenost[], danes: IsoDate): Vrstice =>
@@ -99,7 +101,7 @@ export const vrsticeMateriala = (material: MaterialPripravljenost[], danes: IsoD
       [K.manjka.ime]: kol(m.manjka),
       "Naslednja dobava": nasl?.rok ? formatShort(nasl.rok) : "",
       "Krovni nalogi": m.krovni.join(", "),
-      Stanje: OPIS_STANJA_MAT[m.stanje],
+      Stanje: opisStanjaMat(m.stanje, jePolizdelek(m.ident, m.skupina)),
     };
   });
 

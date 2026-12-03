@@ -6,6 +6,7 @@ import { ujemaIskanje } from "@/lib/iskanje";
 import type { Celica } from "@/lib/plan";
 import { formatNum, formatUre } from "@/lib/stevila";
 import { RANG_ZAMUDE, type PrezasedenOdsek, type UreZamude, type ZamudaStatus, type ZamudaVrstica } from "@/lib/zamudePlana";
+import { Button } from "@/components/ui/Button";
 import { FilterIskanje, FilterPolje, FilterPreklopnik, FilterVrstica } from "@/components/ui/Filtri";
 import { FilterKartica, type KarticaBarva } from "@/components/ui/FilterKartica";
 import { InfoNamig } from "@/components/ui/InfoNamig";
@@ -337,6 +338,20 @@ export function ZamudeDobav({
             ]}
           />
           <FilterIskanje value={iskanje} onChange={setIskanje} placeholder="naročilo, kupec, ident, krovni" hint="Poišči odpreme po naročilu, kupcu ali identu" />
+          <FilterPolje label="Prikaz">
+            <Button
+              hint="Ponastavi filtre na privzete"
+              variant="neutral"
+              onClick={() => {
+                setIskanje("");
+                setDoDatuma(privzetoObzorje(danes));
+                setStatusi(new Set(["presezek", "zapadlo", "po_roku", "ni_na_planu"]));
+                setNaPlanu("vse");
+              }}
+            >
+              Ponastavi filtre
+            </Button>
+          </FilterPolje>
         </FilterVrstica>
 
         {prikazane.length === 0 ? (

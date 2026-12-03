@@ -544,23 +544,37 @@ function NalogiTabela({
           hint="Išči med prikazanimi nalogi"
         />
         <FilterPolje label="Prikaz">
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-2">
             <Button
-              hint="Prikaži vse uvožene naloge"
-              variant={izbor.tip === "vsi" ? "primary" : "neutral"}
-              onClick={() => onIzbor({ tip: "vsi" })}
+              hint="Ponastavi filtre na privzete"
+              variant="neutral"
+              onClick={() => {
+                onIskanje("");
+                onIzbor({ tip: "teden", teden: mondayOf(toIso(new Date())) });
+                onFilterOddelkov([]);
+                onNormativ("vsi");
+              }}
             >
-              Vsi
+              Ponastavi filtre
             </Button>
-            {brezRoka > 0 && (
+            <div className="flex gap-1">
               <Button
-                hint="Prikaži naloge brez roka izdelave"
-                variant={izbor.tip === "brez_roka" ? "primary" : "neutral"}
-                onClick={() => onIzbor({ tip: "brez_roka" })}
+                hint="Prikaži vse uvožene naloge"
+                variant={izbor.tip === "vsi" ? "primary" : "neutral"}
+                onClick={() => onIzbor({ tip: "vsi" })}
               >
-                Brez roka ({brezRoka})
+                Vsi
               </Button>
-            )}
+              {brezRoka > 0 && (
+                <Button
+                  hint="Prikaži naloge brez roka izdelave"
+                  variant={izbor.tip === "brez_roka" ? "primary" : "neutral"}
+                  onClick={() => onIzbor({ tip: "brez_roka" })}
+                >
+                  Brez roka ({brezRoka})
+                </Button>
+              )}
+            </div>
           </div>
         </FilterPolje>
         <FilterPolje label="Oddelki (normativ > 0)">

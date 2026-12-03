@@ -34,6 +34,17 @@ export const OPIS_STANJA_MAT: Record<StanjeMateriala, string> = {
 };
 
 /**
+ * Polizdelek (klasifikat 096 / 097 / 099, vrsta P v kosovnici ali skupina "P-..."): izdela ga proizvodnja - na svojem
+ * nalogu ali direktno na krovnem nalogu izdelka - zato se ne naroča.
+ */
+export const jePolizdelek = (ident: string, skupina?: string | null, vrsta?: string | null) =>
+  vrsta === "P" || /^P-/i.test(skupina ?? "") || /^(096|097|099)-/.test(ident);
+
+/** Opis stanja vrstice: polizdelek, ki ga ni na zalogi, ni "ni naročeno", ampak "potrebna proizvodnja". */
+export const opisStanjaMat = (stanje: StanjeMateriala, polizdelek = false) =>
+  stanje === "ni_naroceno" && polizdelek ? "Potrebna proizvodnja" : OPIS_STANJA_MAT[stanje];
+
+/**
  * Imena in razlage stolpcev količin (zaslon, Excel / TXT, PDF) - povsod enaka.
  * Velja: Še za izdati = Pokrije zaloga + Čaka dobavo + Manjka.
  */

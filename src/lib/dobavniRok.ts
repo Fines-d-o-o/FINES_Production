@@ -9,6 +9,10 @@
 //    zaloga, naprej se razbije samo del, ki ga je treba izdelati. Isti ident v več vejah si deli isto prosto zalogo.
 // 4. Kupljen material: prosta zaloga, nato proste dobave po roku, ostanek ni naročen. Skupine "Ne štej materiala"
 //    se ne preverjajo (sestavi se vedno razbijejo).
+// 4a. Polizdelki (096 / 097 / 099, vrsta P): izdela jih proizvodnja - na svojem nalogu ali direktno na krovnem
+//    nalogu izdelka. Prosta zaloga je zaloga - večja od rezervacije za plan in ERP "Planirana količina (proizvodnja)"
+//    (material na vseh odprtih nalogih, tudi tistih, ki niso v planu in niso v izvozu izdaj). Kar manjka, je
+//    "potrebna proizvodnja" (ne "ni naročeno"); odprti nalogi za polizdelek so prikazani informativno.
 // 5. Kraja: če prosta zaloga ne pokrije potrebe, a je na zalogi material, rezerviran za plan, se izračuna, katerim
 //    nalogom bi ga vzeli, če ga vzameš takoj - najprej nalogom, ki so v planu najkasneje.
 import type { IsoDate } from "./dates";
@@ -17,6 +21,8 @@ import type { IzdajaVrstica } from "./doizdaja";
 import type { Vozlisce } from "./kosovnice";
 import type { Material } from "./material";
 import { slabse, type DelDobave, type Pripravljenost, type StanjeMateriala, type VrsticaPotrebe } from "./pripravljenost";
+import type { Postavitev } from "./plan";
+import { jePolizdelek } from "./pripravljenost";
 import type { Nalog } from "./zasedenost";
 
 const EPS = 1e-6;
@@ -53,8 +59,12 @@ export type ProstoIdenta = {
   zaloga: number;
   /** Del zaloge, dodeljen nalogom v planu. */
   rezervirano: number;
-  /** Zaloga - rezervirano. */
+  /** Zaloga - rezervirano (polizdelek: zaloga - večje od rezervirano in rezerviranoErp). */
   prostaZaloga: number;
+  /** ERP "Planirana količina (proizvodnja)": material na vseh odprtih delovnih nalogih (ni razdeljen po nalogih). */
+  rezerviranoErp: number;
+  /** Prosta zaloga upošteva rezervacijo ERP (samo polizdelki). */
+  poErp: boolean;
   /** Odprta naročila po roku (najprej najzgodnejša, brez roka zadnja). */
   dobave: ProstaDobava[];
   /** Nalogi v planu, ki imajo ta material (najkasnejši začetek prvi). */
@@ -118,6 +128,8 @@ export function prostiMaterial({
       zaloga,
       rezervirano,
       prostaZaloga: Math.max(0, zaloga - rezervirano),
+      rezerviranoErp: Math.max(0, m?.planirano_proizvodnja ?? 0),
+      poErp: false,
       dobave: [...zdruzene.values()].sort(
         (a, b) => (a.rok ?? "9999").localeCompare(b.rok ?? "9999") || a.stevilka.localeCompare(b.stevilka, "sl", { numeric: true }),
       ),
@@ -173,8 +185,10 @@ export type VozelDR = {
   /** Nepotrjen rok je že mimo. */
   rokNeznan: boolean;
   stanje: StanjeMateriala;
-  /** Odprti nalogi, ki ta sestav izdelujejo (informativno). */
-  vIzdelavi: { st_naloga: string; kos: number }[];
+  /** Polizdelek (096 / 097 / 099, vrsta P) - izdela ga proizvodnja. */
+  polizdelek: boolean;
+  /** Odprti delovni nalogi, ki ta polizdelek / sestav izdelujejo (informativno, ne štejejo v zalogo). */
+  vIzdelavi: NalogIzdelave[];
   otroci: VozelDR[];
 };
 
@@ -199,6 +213,19 @@ export type Kraja = {
   prizadeti: (Drzitelj & { vzeto: number; vzetoDobave: number })[];
 };
 
+/** Odprt delovni nalog za polizdelek. */
+export type NalogIzdelave = {
+  st_naloga: string;
+  krovni: string;
+  /** Še ni izdelano (razpisano - izdelano). */
+  kos: number;
+  status: string | null;
+  /** Rok izdelave iz ERP (samo okviren). */
+  rok: IsoDate | null;
+  /** Najzgodnejši začetek v delovnem planu; null = ni v planu. */
+  zacetek: IsoDate | null;
+};
+
 export type DobavniRok = {
   koren: VozelDR;
   kos: number;
@@ -207,6 +234,8 @@ export type DobavniRok = {
   stanje: StanjeMateriala;
   /** Kupljenega materiala ni na zalogi in ni naročenega. */
   niNarocenih: number;
+  /** Polizdelkov (brez sestavov, ki se razbijejo), ki jih ni na prosti zalogi - potrebna proizvodnja. */
+  zaIzdelavo: number;
   kraje: Kraja[];
   danes: IsoDate;
 };
@@ -219,6 +248,7 @@ export function izracunajDobavniRok({
   skupinaIdenta,
   em,
   nalogi,
+  postavitve = [],
   danes,
 }: {
   koren: Vozlisce;
@@ -229,29 +259,61 @@ export function izracunajDobavniRok({
   skupinaIdenta: (ident: string) => string | null;
   em: (ident: string) => string | null;
   nalogi: Nalog[];
+  postavitve?: Postavitev[];
   danes: IsoDate;
 }): DobavniRok {
   // Skupni ostanek proste zaloge in dobav (isti ident v več vejah se ne šteje dvakrat)
   const ostanek = new Map<string, { zaloga: number; dobave: number[] }>();
-  const pool = (ident: string) => {
-    let o = ostanek.get(ident);
+  const pool = (n: VozelDR) => {
+    let o = ostanek.get(n.sifra);
     if (!o) {
-      const p = prosto(ident);
-      o = { zaloga: p.prostaZaloga, dobave: p.dobave.map((d) => d.prosto) };
-      ostanek.set(ident, o);
+      o = { zaloga: n.prosto.prostaZaloga, dobave: n.prosto.dobave.map((d) => d.prosto) };
+      ostanek.set(n.sifra, o);
     }
     return o;
   };
-  const vIzdelavi = new Map<string, { st_naloga: string; kos: number }[]>();
+  // Polizdelek: prosta zaloga upošteva tudi rezervacijo ERP na vseh odprtih nalogih
+  const prostoPolizdelka = new Map<string, ProstoIdenta>();
+  const prostoVozla = (sifra: string, polizdelek: boolean): ProstoIdenta => {
+    const p = prosto(sifra);
+    if (!polizdelek || p.rezerviranoErp <= p.rezervirano + EPS) return p;
+    let x = prostoPolizdelka.get(sifra);
+    if (!x) prostoPolizdelka.set(sifra, (x = { ...p, prostaZaloga: Math.max(0, p.zaloga - p.rezerviranoErp), poErp: true }));
+    return x;
+  };
+  // Začetek naloga v planu (kot v Pripravljenosti: postavitev brez izbire nalogov vključuje vse naloge krovnega)
+  const zacetek = new Map<string, IsoDate>();
+  for (const p of postavitve) {
+    if (p.prosta) continue;
+    const vkljuceni = p.nalogi ?? nalogi.filter((n) => (n.krovni_dn ?? n.st_naloga) === p.krovni_dn).map((n) => n.st_naloga);
+    for (const st of vkljuceni) {
+      const z = zacetek.get(st);
+      if (!z || p.datum_zacetka < z) zacetek.set(st, p.datum_zacetka);
+    }
+  }
+  const vIzdelavi = new Map<string, NalogIzdelave[]>();
   for (const n of nalogi) {
     const odprto = n.razpisana_kolicina - n.izdelana_kolicina;
     if (!n.koda_artikla || odprto <= EPS) continue;
-    vIzdelavi.set(n.koda_artikla, [...(vIzdelavi.get(n.koda_artikla) ?? []), { st_naloga: n.st_naloga, kos: odprto }]);
+    vIzdelavi.set(n.koda_artikla, [
+      ...(vIzdelavi.get(n.koda_artikla) ?? []),
+      {
+        st_naloga: n.st_naloga,
+        krovni: n.krovni_dn ?? n.st_naloga,
+        kos: odprto,
+        status: n.status_naloga,
+        rok: n.rok_izdelave,
+        zacetek: zacetek.get(n.st_naloga) ?? null,
+      },
+    ]);
   }
+  for (const xs of vIzdelavi.values())
+    xs.sort((a, b) => (a.zacetek ?? "9999").localeCompare(b.zacetek ?? "9999") || (a.rok ?? "9999").localeCompare(b.rok ?? "9999"));
 
   const zgradi = (v: Vozlisce): VozelDR => {
     const skupina = skupinaIdenta(v.sifra);
     const sestav = v.otroci.length > 0;
+    const polizdelek = jePolizdelek(v.sifra, null, v.vrsta);
     return {
       kljuc: String(v.vrstica),
       sifra: v.sifra,
@@ -263,17 +325,18 @@ export function izracunajDobavniRok({
       naKos: v.kolicina,
       sestav,
       // Polizdelki in sestavi se vedno preverjajo / razbijejo
-      izloceno: !sestav && v.vrsta !== "P" && izlocena(skupina),
+      izloceno: !sestav && !polizdelek && izlocena(skupina),
       potrebno: 0,
       izZaloge: 0,
       dobave: [],
       manjka: 0,
-      prosto: prosto(v.sifra),
+      prosto: prostoVozla(v.sifra, polizdelek),
       kompleten: null,
       rokDobave: null,
       rokNeznan: false,
       stanje: "zaloga",
-      vIzdelavi: sestav || v.vrsta === "P" ? (vIzdelavi.get(v.sifra) ?? []) : [],
+      polizdelek,
+      vIzdelavi: sestav || polizdelek ? (vIzdelavi.get(v.sifra) ?? []) : [],
       otroci: v.otroci.map(zgradi),
     };
   };
@@ -293,7 +356,7 @@ export function izracunajDobavniRok({
       if (qty <= EPS) continue;
       n.potrebno += qty;
       if (n.izloceno) continue;
-      const o = pool(n.sifra);
+      const o = pool(n);
       const naVoljo = naKose(n.em) ? Math.floor(o.zaloga + EPS) : o.zaloga;
       const iz = Math.max(0, Math.min(qty, naVoljo));
       o.zaloga -= iz;
@@ -332,6 +395,7 @@ export function izracunajDobavniRok({
 
   // Stanje in datum od listov navzgor
   const niNaroceni = new Set<string>();
+  const zaIzdelavo = new Set<string>();
   const oceni = (n: VozelDR): { stanje: StanjeMateriala; kompleten: IsoDate | null } => {
     if (n.potrebno <= EPS || n.izloceno) {
       n.stanje = "zaloga";
@@ -360,7 +424,7 @@ export function izracunajDobavniRok({
     n.rokDobave = brezRoka ? null : roki.reduce<IsoDate | null>((a, r) => maxDatum(a, r), null);
     n.rokNeznan = n.dobave.some((d) => d.rok !== null && d.rok < danes && d.vrsta_roka !== "potrjen");
     if (n.manjka > EPS) {
-      niNaroceni.add(n.sifra);
+      (n.polizdelek ? zaIzdelavo : niNaroceni).add(n.sifra);
       n.stanje = "ni_naroceno";
       n.kompleten = null;
     } else if (n.dobave.length === 0) {
@@ -444,6 +508,7 @@ export function izracunajDobavniRok({
     kompleten: vrh.kompleten,
     stanje: vrh.stanje,
     niNarocenih: niNaroceni.size,
+    zaIzdelavo: zaIzdelavo.size,
     kraje,
     danes,
   };
@@ -494,12 +559,17 @@ export function vsaVozlisca(koren: VozelDR): VozelDR[] {
   return out;
 }
 
+const stMaterialov = (n: number) => `${n} ${n === 1 ? "material ni naročen" : n === 2 ? "materiala nista naročena" : n <= 4 ? "materiali niso naročeni" : "materialov ni naročenih"}`;
+const stPolizdelkov = (n: number) => `${n} ${n === 1 ? "polizdelek" : n === 2 ? "polizdelka" : n <= 4 ? "polizdelki" : "polizdelkov"} za izdelavo`;
+
 /** "Material kompleten" - besedilo. */
 export const kompletenDR = (r: DobavniRok, datum: (d: IsoDate) => string) =>
   r.stanje === "zaloga"
     ? "na zalogi"
     : r.stanje === "ni_naroceno"
-      ? `ni mogoče - ${r.niNarocenih} ${r.niNarocenih === 1 ? "material ni naročen" : "materialov ni naročenih"}`
+      ? r.niNarocenih > 0
+        ? `ni mogoče - ${[stMaterialov(r.niNarocenih), r.zaIzdelavo > 0 && stPolizdelkov(r.zaIzdelavo)].filter(Boolean).join(", ")}`
+        : `odvisno od proizvodnje - ${stPolizdelkov(r.zaIzdelavo)}`
       : r.kompleten === null
         ? "ni znano"
         : r.stanje === "zapadel" && r.kompleten === r.danes

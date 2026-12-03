@@ -43,7 +43,7 @@ import { Modal } from "@/components/ui/Modal";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 import { ConfigMissing, ErrorText, Loading } from "@/components/ui/Notice";
 import { useToast } from "@/components/ui/Toast";
-import { FilterCheckbox, FilterIskanje, FilterIzbira, FilterVrstica } from "@/components/ui/Filtri";
+import { FilterCheckbox, FilterIskanje, FilterIzbira, FilterPolje, FilterVrstica } from "@/components/ui/Filtri";
 import { SortTh, TabelaOkvir, useRazvrscanje } from "@/components/ui/Tabela";
 import { SaveBar } from "@/components/rutina/SaveBar";
 import { Zavihki } from "@/components/ui/Zavihki";
@@ -474,6 +474,25 @@ function Urejevalnik({ nov }: { nov?: NovNormativ }) {
           hint="Prikaži normative brez skupnega normativa"
         />
         <FilterCheckbox label="Prikaži skrite" checked={fSkriti} onChange={filter(setFSkriti)} hint="Prikaži tudi skrite normative" />
+        <FilterPolje label="Prikaz">
+          <Button
+            hint="Ponastavi filtre na privzete"
+            variant="neutral"
+            onClick={() => {
+              setFIdent("");
+              setFNaziv("");
+              setFDruzine([]);
+              setFVelikost("");
+              setFBarvanje("");
+              setFSamoNapake(false);
+              setFBrezNormativa(false);
+              setFSkriti(false);
+              setStran(0);
+            }}
+          >
+            Ponastavi filtre
+          </Button>
+        </FilterPolje>
       </FilterVrstica>
 
       {primerjava && (

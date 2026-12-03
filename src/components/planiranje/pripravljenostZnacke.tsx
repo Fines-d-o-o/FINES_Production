@@ -3,7 +3,7 @@
 // Skupne značke in pomožne funkcije Pripravljenosti materiala (Po nalogih, Po materialu, Dobavni rok).
 import { formatShort, type IsoDate } from "@/lib/dates";
 import { KRATKA_VRSTA_ROKA, OPIS_VRSTE_ROKA, type VrstaRoka } from "@/lib/dobave";
-import { OPIS_STANJA_MAT, type StanjeMateriala } from "@/lib/pripravljenost";
+import { opisStanjaMat, type StanjeMateriala } from "@/lib/pripravljenost";
 import { formatNum } from "@/lib/stevila";
 import type { KarticaBarva } from "@/components/ui/FilterKartica";
 
@@ -56,10 +56,15 @@ export const HINT_STANJA: Record<StanjeMateriala, string> = {
 export const datumTxt = (d: IsoDate | null) => (d ? formatShort(d) : "–");
 export const kol = (n: number) => formatNum(Math.round(n * 1000) / 1000);
 
-export function Znacka({ stanje }: { stanje: StanjeMateriala }) {
+/** Značka stanja; `polizdelek` (096/097/099): namesto "Ni naročeno" "Potrebna proizvodnja". */
+export function Znacka({ stanje, polizdelek = false }: { stanje: StanjeMateriala; polizdelek?: boolean }) {
+  const proizvodnja = polizdelek && stanje === "ni_naroceno";
   return (
-    <span title={HINT_STANJA[stanje]} className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${BARVA[stanje].znacka}`}>
-      {OPIS_STANJA_MAT[stanje]}
+    <span
+      title={proizvodnja ? "Polizdelka ni na prosti zalogi - izdela ga proizvodnja (svoj nalog ali na krovnem nalogu)" : HINT_STANJA[stanje]}
+      className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${BARVA[stanje].znacka}`}
+    >
+      {opisStanjaMat(stanje, polizdelek)}
     </span>
   );
 }

@@ -203,6 +203,21 @@ export function AuditiPregled() {
                   <MultiSelect label="Vrsta" options={VRSTE.map((v) => VRSTA[v].label)} value={vrste} onChange={setVrste} hint="Prikaži samo izbrane vrste ugotovitev" />
                 </>
               )}
+              <FilterPolje label="Prikaz">
+                <Button
+                  hint="Ponastavi filtre na privzete"
+                  variant="neutral"
+                  onClick={() => {
+                    setIskanje("");
+                    setOddelki([]);
+                    setStatus("VSI");
+                    setFilterAkcij("ODPRTE");
+                    setVrste([]);
+                  }}
+                >
+                  Ponastavi filtre
+                </Button>
+              </FilterPolje>
             </FilterVrstica>
             {pogled !== "KPI" && (
               <div className="ml-auto flex flex-wrap items-end gap-3">
