@@ -13,8 +13,8 @@ import { supabaseConfigured } from "@/lib/supabase";
 import { APP_VERSION, CHANGELOG } from "@/lib/changelog";
 import { Button, IconButton } from "./ui/Button";
 import { Modal } from "./ui/Modal";
-import { ErrorText, Loading } from "./ui/Notice";
-import { NovoGeslo, Prijava } from "./Prijava";
+import { Loading } from "./ui/Notice";
+import { NiDostopaAplikacije, NovoGeslo, Prijava } from "./Prijava";
 import { ToastProvider } from "./ui/Toast";
 import { SyncGlava } from "./SyncGlava";
 import { SyncProvider } from "./SyncProvider";
@@ -35,7 +35,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const obnovaGesla = useObnovaGesla();
   const uid = seja?.user.id ?? null;
   // Dostop prijavljenega po straneh (Podatki → Nastavitve); velja za uporabnika, za katerega je naložen
-  const [nalozenDostop, setNalozenDostop] = useState<{ uid: string; dostop?: Dostop; napaka?: string } | null>(null);
+  // dostop null = FinOS uporabniku ne dovoli aplikacije (vidi samo okno "Ni dostopa do aplikacije")
+  const [nalozenDostop, setNalozenDostop] = useState<{ uid: string; dostop?: Dostop | null; napaka?: string } | null>(null);
   useEffect(() => {
     if (!supabaseConfigured || !uid) return;
     let preklic = false;
@@ -51,7 +52,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [uid]);
   const zame = nalozenDostop?.uid === uid ? nalozenDostop : null;
-  const dostop = supabaseConfigured ? zame?.dostop : POLN_DOSTOP;
+  const brezAplikacije = supabaseConfigured && zame?.dostop === null;
+  const dostop = supabaseConfigured ? (zame?.dostop ?? undefined) : POLN_DOSTOP;
   const nav = dostop?.nav ?? [];
   const dovoljene = dostop?.dovoljene ?? [];
   // Uporabnik z eno samo stranjo (npr. vijacni@fines.si) gre z domače strani naravnost nanjo
@@ -131,12 +133,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (supabaseConfigured && seja === undefined) return <Loading />;
   if (supabaseConfigured && seja && obnovaGesla.obnova) return <NovoGeslo onKoncano={obnovaGesla.koncaj} />;
   if (supabaseConfigured && !seja) return <Prijava />;
-  if (zame?.napaka)
-    return (
-      <div className="p-4">
-        <ErrorText>Napaka pri preverjanju dostopa: {zame.napaka}. Osveži stran.</ErrorText>
-      </div>
-    );
+  // FinOS odloči najprej: brez aplikacije (ali napaka pri preverjanju) samo okno z Izhodom
+  if (zame?.napaka) return <NiDostopaAplikacije napaka={`Napaka pri preverjanju dostopa: ${zame.napaka}`} />;
+  if (brezAplikacije) return <NiDostopaAplikacije email={seja?.user.email} />;
   if (!dostop || (edina && pathname === "/")) return <Loading />;
 
   return (

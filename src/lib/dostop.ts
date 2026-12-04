@@ -41,13 +41,20 @@ export const POLN_DOSTOP = new Dostop(true, []);
 export const DostopContext = createContext<Dostop>(POLN_DOSTOP);
 export const useDostop = () => useContext(DostopContext);
 
-/** Dostop prijavljenega (ob tem zabeleži obisk). Brez tabele v bazi (skripta 033 še ni zagnana) = poln dostop. */
-export async function naloziMojDostop(): Promise<Dostop> {
-  const { data, error } = await getSupabase().rpc("fp_moj_dostop");
-  if (error) {
-    if (error.code === "PGRST202" || error.code === "42883") return POLN_DOSTOP;
-    throw new Error(error.message);
-  }
+/** Koda aplikacije v FinOS (fos_aplikacije). */
+export const APLIKACIJA = "fp";
+
+/**
+ * Dostop prijavljenega (ob tem zabeleži obisk). Najprej FinOS: brez vklopljene aplikacije (zaposleni -> Dostopi ali
+ * servisni račun) = null, ne glede na dostope v aplikaciji. Napaka = brez dostopa (klicatelj pokaže napako in Izhod).
+ */
+export async function naloziMojDostop(): Promise<Dostop | null> {
+  const sb = getSupabase();
+  const apl = await sb.rpc("fos_ima_aplikacijo", { p_koda: APLIKACIJA });
+  if (apl.error) throw new Error(apl.error.message);
+  if (apl.data !== true) return null;
+  const { data, error } = await sb.rpc("fp_moj_dostop");
+  if (error) throw new Error(error.message);
   const u = data as Uporabnik;
   return new Dostop(u.vse, u.strani ?? []);
 }

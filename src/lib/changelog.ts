@@ -9,6 +9,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "51.03",
+    datum: "4. 12. 2026",
+    spremembe: [
+      "Dostop najprej preveri FinOS: kdor v FinOS nima vklopljene aplikacije Production (zaposleni → Dostopi ali servisni račun), po prijavi vidi samo okno »Ni dostopa do aplikacije« z Izhodom - brez menija in strani, ne glede na dostope v Podatki → Nastavitve. Prej je meni ostal odprt in strani so delovale.",
+      "Šele z vklopljeno aplikacijo veljajo dostopi po straneh. Enako v bazi: dostop do strani velja samo z vklopljeno aplikacijo (FinOS migracija 036).",
+    ],
+  },
+  {
     verzija: "51.02",
     datum: "3. 12. 2026",
     spremembe: [

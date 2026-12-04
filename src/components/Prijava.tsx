@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
-import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, Mail } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, LogOut, Mail } from "lucide-react";
 import { nastaviNovoGeslo, napakaPovezave, odjava, posljiPovezavoZaGeslo, prijava } from "@/lib/auth";
 import { Button } from "./ui/Button";
 import { ErrorText, SuccessText } from "./ui/Notice";
@@ -79,6 +79,36 @@ function PoljeGeslo(props: {
         </button>
       </div>
     </label>
+  );
+}
+
+/**
+ * Prijavljen uporabnik brez aplikacije v FinOS (ali napaka pri preverjanju): samo to okno z Izhodom - brez glave,
+ * menija in strani, ne glede na dostope znotraj aplikacije.
+ */
+export function NiDostopaAplikacije({ email, napaka }: { email?: string; napaka?: string }) {
+  const [delam, setDelam] = useState(false);
+  return (
+    <Okvir
+      naslov={napaka ? "Dostopa ni mogoče preveriti" : "Ni dostopa do aplikacije"}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setDelam(true);
+        await odjava();
+      }}
+    >
+      {napaka ? (
+        <ErrorText>{napaka}. Osveži stran ali se odjavi.</ErrorText>
+      ) : (
+        <p className="text-center text-sm text-ink-600">
+          Uporabnik <strong className="text-ink-800">{email}</strong> nima dostopa do aplikacije Fines - Production. Obrni se na administratorja, da ti dostop
+          vklopi v FinOS.
+        </p>
+      )}
+      <Button type="submit" hint="Odjavi se iz aplikacije" variant="primary" icon={LogOut} disabled={delam} className="w-full">
+        Izhod
+      </Button>
+    </Okvir>
   );
 }
 
