@@ -9,6 +9,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "51.04",
+    datum: "4. 12. 2026",
+    spremembe: [
+      "Prijava v dveh korakih: najprej samo e-mail in »Naprej« (preveri, ali uporabnik obstaja), nato samo geslo; e-mail je zgoraj z gumbom »Zamenjaj«. »Pozabljeno geslo« pošlje povezavo na vpisani e-mail.",
+      "Novo prijavno okno, enako v vseh Fines aplikacijah: 3D logotipi aplikacij, širok in nizek trak vseh 5 aplikacij (črta pod aplikacijo, ki je v vrtiljaku, se polni s časovnikom) in pod njim vrtiljak čez celo širino (fotografija, opis, »Odpri«; premika se samo s časovnikom in puščicama levo / desno - miška ga ne premika).",
+      "Prijavno okno se ne pomika in je večje, banner (vrtiljak) je nižji - približno tretjina zaslona, največ 300 px. Kontrolne točke in Navodila sta v traku in vrtiljaku klikljivi.",
+      "Povezava za novo geslo odpre okno »Novo geslo« (vsaj 8 znakov), nato aplikacijo. Okno »Ni dostopa do aplikacije« je v istem okvirju.",
+    ],
+  },
+  {
     verzija: "51.03",
     datum: "4. 12. 2026",
     spremembe: [

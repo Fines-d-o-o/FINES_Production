@@ -256,3 +256,122 @@ input[type="range"].fp-range {
 td .fp-thead {
   position: static;
 }
+
+/* Prijavno okno Fines (PrijavaOkvir): mehak oranžen sij, pikčasta mreža, pojav kartice in ploščic aplikacij */
+.fp-prijava-ozadje {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgb(28 28 31 / 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%);
+}
+.fp-prijava-ozadje::before,
+.fp-prijava-ozadje::after {
+  content: "";
+  position: absolute;
+  width: 38rem;
+  height: 38rem;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.45;
+  animation: fp-prijava-sij 18s ease-in-out infinite alternate;
+}
+.fp-prijava-ozadje::before {
+  top: -14rem;
+  left: -12rem;
+  background: radial-gradient(circle, #ee7a3a, transparent 65%);
+}
+.fp-prijava-ozadje::after {
+  bottom: -16rem;
+  right: -12rem;
+  background: radial-gradient(circle, #ca5010, transparent 65%);
+  animation-delay: -9s;
+}
+@keyframes fp-prijava-sij {
+  to {
+    transform: translate(6rem, 4rem) scale(1.15);
+  }
+}
+@keyframes fp-prijava-pojav {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.fp-prijava-pojav {
+  animation: fp-prijava-pojav 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.fp-prijava-ploscica {
+  animation: fp-prijava-pojav 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 200ms);
+}
+/* 2. korak prijave (geslo) prileti z desne */
+.fp-prijava-korak {
+  animation: fp-prijava-korak 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes fp-prijava-korak {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+/* Vrtiljak aplikacij: počasen zoom fotografije, napredek, vstop besedila, oranžna zastavica (kot www.fines.si) */
+.fp-vrtiljak-zoom {
+  animation: fp-vrtiljak-zoom 9s ease-out both;
+}
+@keyframes fp-vrtiljak-zoom {
+  from {
+    transform: scale(1.1);
+  }
+}
+.fp-vrtiljak-napredek {
+  animation: fp-vrtiljak-napredek linear both;
+}
+@keyframes fp-vrtiljak-napredek {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.fp-vrtiljak-vstop {
+  animation: fp-prijava-pojav 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.fp-vrtiljak-zastavica {
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 0 100%);
+}
+/* vrtiljak zapolni preostanek zaslona (stran ni drsna): vsebina se prilagodi višini vrtiljaka */
+.fp-vrtiljak {
+  container-type: size;
+}
+.fp-vrtiljak-naslov {
+  font-size: clamp(1.25rem, min(11cqh, 6.5cqw), 3rem);
+}
+@container (max-height: 420px) {
+  .fp-vrtiljak-skrij-3 { display: none; }
+}
+@container (max-height: 330px) {
+  .fp-vrtiljak-skrij-2 { display: none; }
+}
+@container (max-height: 230px) {
+  .fp-vrtiljak-skrij-1 { display: none; }
+}
+@container (max-height: 170px) {
+  .fp-vrtiljak-skrij-0 { display: none; }
+}
+@container (max-height: 110px) {
+  .fp-vrtiljak-besedilo, .fp-vrtiljak-kontrole { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-prijava-ozadje::before,
+  .fp-prijava-ozadje::after,
+  .fp-prijava-pojav,
+  .fp-prijava-ploscica,
+  .fp-prijava-korak,
+  .fp-vrtiljak-zoom,
+  .fp-vrtiljak-vstop {
+    animation: none;
+  }
+}

@@ -31,11 +31,11 @@ export function useSeja(): Session | null | undefined {
  * pokazati okno za novo geslo (sicer bi bil prijavljen brez gesla). Ostane true, dokler ne pokličeš koncaj().
  */
 export function useObnovaGesla(): { obnova: boolean; koncaj: () => void } {
-  const [obnova, setObnova] = useState(false);
+  // povezava iz e-maila (#...type=recovery) je znana že ob odprtju strani; brez seje se ne pokaže nič od tega
+  const [obnova, setObnova] = useState(() => ZACETNI_HASH?.get("type") === "recovery");
 
   useEffect(() => {
     if (!supabaseConfigured) return;
-    if (ZACETNI_HASH?.get("type") === "recovery") setObnova(true);
     const { data } = getSupabase().auth.onAuthStateChange((dogodek) => {
       if (dogodek === "PASSWORD_RECOVERY") setObnova(true);
       if (dogodek === "SIGNED_OUT") setObnova(false);
@@ -70,6 +70,15 @@ function sporocilo(error: AuthError): string {
     default:
       return error.message === "Invalid login credentials" ? "Napačen e-mail ali geslo." : error.message;
   }
+}
+
+/**
+ * 1. korak prijave: ali račun obstaja (FinOS `fos_prijava_obstaja`, vrne samo da / ne).
+ * null = preverjanje ni uspelo (npr. migracija 038 še ni pognana) - prijava gre naprej na geslo.
+ */
+export async function obstajaRacun(vnos: string): Promise<boolean | null> {
+  const { data, error } = await getSupabase().rpc("fos_prijava_obstaja", { p_vnos: vnos.trim() });
+  return error ? null : data === true;
 }
 
 export async function prijava(email: string, geslo: string) {
