@@ -10,12 +10,13 @@ import type { NalogIzracun } from "./zasedenost";
 // =====================================================================
 
 /**
- * ok = vsi potrebni kosi so na planu, delno = samo del kosov, ne = nič na planu,
+ * ok = vsi potrebni kosi so na planu pravočasno, delno = samo del kosov, ne = nalog je, ni na planu,
+ * pozno = plan se konča po roku (ima prednost pred ok / delno; razmerje kosov ostane v planirano/potrebno),
  * ni_naloga = za kose ni zaloge ne naloga (manjka),
  * dn = kose pokrije planirana količina DN v ERP, naloga pa ni v uvozu nalogov (npr. zaključen ali drug status),
  * ni_dela = nalogi v tem oddelku nimajo dela (normativ 0).
  */
-export type KontrolaStatus = "ok" | "delno" | "ne" | "ni_naloga" | "dn" | "ni_dela";
+export type KontrolaStatus = "ok" | "delno" | "ne" | "pozno" | "ni_naloga" | "dn" | "ni_dela";
 
 export type KontrolaVrstica = {
   p: PostavkaIzracun;
@@ -36,11 +37,11 @@ export type KontrolaVrstica = {
   pozno: boolean;
 };
 
-/** Vrstni red statusov za razvrščanje (najprej odprti). */
-export const RANG_KONTROLE: Record<KontrolaStatus, number> = { ni_naloga: 0, ne: 1, delno: 2, dn: 3, ok: 4, ni_dela: 5 };
+/** Vrstni red statusov za razvrščanje (najprej odprti, kot pri kontroli elektra). */
+export const RANG_KONTROLE: Record<KontrolaStatus, number> = { ni_naloga: 0, pozno: 1, ne: 2, delno: 3, dn: 4, ok: 5, ni_dela: 6 };
 
 /** Postavka je odprta: ni (v celoti) na planu ali je planirana prepozno. */
-export const jeOdprta = (v: KontrolaVrstica) => v.status === "ne" || v.status === "delno" || v.status === "ni_naloga" || v.pozno;
+export const jeOdprta = (v: KontrolaVrstica) => v.status === "ne" || v.status === "delno" || v.status === "ni_naloga" || v.status === "pozno";
 
 export function kontrolaPlana({
   postavke,
@@ -70,7 +71,7 @@ export function kontrolaPlana({
   };
   const porabljeno = new Map<string, number>(); // nalog -> kosi naročil do zdaj (FIFO po datumu odpreme)
 
-  return vrstice.map((p) => {
+  const izracun = vrstice.map((p) => {
     let potrebno = 0;
     let planirano = 0;
     let manjka = 0;
@@ -90,8 +91,11 @@ export function kontrolaPlana({
       const k = pokrito > 0 ? konecNaloga(d.nalog) : null;
       if (k && (!konec || k > konec)) konec = k;
     }
+    const pozno = !!konec && !!p.potrebnoDo && konec > p.potrebnoDo;
     const status: KontrolaStatus =
-      potrebno <= 0
+      pozno
+        ? "pozno"
+        : potrebno <= 0
         ? manjka > 0
           ? "ni_naloga"
           : dnBrezNaloga > 0
@@ -111,7 +115,12 @@ export function kontrolaPlana({
       dnBrezNaloga,
       krovni: [...krovni],
       konec,
-      pozno: !!konec && !!p.potrebnoDo && konec > p.potrebnoDo,
+      pozno,
     };
   });
+  // Najprej odprte (kar je treba vnesti ali popraviti), znotraj statusa po datumu odpreme (FIFO vrstni red ostane)
+  return izracun
+    .map((v, i) => ({ v, i }))
+    .sort((a, b) => RANG_KONTROLE[a.v.status] - RANG_KONTROLE[b.v.status] || a.i - b.i)
+    .map((x) => x.v);
 }

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Check, Minus, Search, X } from "lucide-react";
+import { AlertTriangle, Check, Clock, Minus, Search, X } from "lucide-react";
 import { formatDatumUra, formatShort } from "@/lib/dates";
 import { jeOdprta, RANG_KONTROLE, type KontrolaStatus, type KontrolaVrstica } from "@/lib/kontrolaPlana";
 import type { Material } from "@/lib/material";
@@ -18,9 +18,10 @@ type Filter = "odprti" | "vsi";
 type Stolpec = "status" | "odprema" | "artikel" | "kos" | "krovni";
 
 const OPIS_STATUSA: Record<KontrolaStatus, string> = {
-  ok: "Vsi potrebni kosi so na delovnem planu",
+  ok: "Vsi potrebni kosi so na delovnem planu pravočasno",
   delno: "Na planu je samo del potrebnih kosov",
-  ne: "Ni na delovnem planu",
+  ne: "Nalog je odprt, ni pa na delovnem planu - vnesi ga v plan",
+  pozno: "Na planu, vendar se plan konča po roku (odprema - zamik) - premakni nalog prej",
   ni_naloga: "Za kose ni zaloge in ni delovnega naloga (manjka) - ni jih mogoče planirati",
   dn: "Kose pokrije planirana količina DN v ERP, naloga pa ni v uvozu nalogov (zaključen ali drug status) - preveri nalog",
   ni_dela: "Nalogi v tem oddelku nimajo dela (normativ 0)",
@@ -94,7 +95,7 @@ export function KontrolaPlana({
       <div>
         <h3 className="text-lg font-bold text-ink-900">Kontrola plana</h3>
         <p className="text-xs text-ink-500">
-          Naročila po prioritetah · kljukica = nalog je na planu ({oddelek.toLowerCase()}) z dovolj kosi
+          Naročila po prioritetah · kljukica = nalog je na planu ({oddelek.toLowerCase()}) z dovolj kosi pravočasno
           {zamikDni > 0 ? ` · rok = odprema − ${zamikDni} dni` : ""}
         </p>
       </div>
@@ -205,7 +206,7 @@ function Vrstica({
   onStanje: () => void;
 }) {
   const { p, status } = v;
-  const koncano = status === "ok" && !v.pozno;
+  const koncano = status === "ok";
   const sivo = status === "ok" || status === "dn" || status === "ni_dela";
   return (
     <tr
@@ -233,7 +234,7 @@ function Vrstica({
         </div>
       </td>
       <td className={`whitespace-nowrap px-2 py-1.5 text-right tabular-nums ${koncano ? "line-through" : ""}`}>
-        {status === "delno" ? (
+        {v.planirano < v.potrebno - 1e-6 && (status === "delno" || status === "pozno") ? (
           <span className="font-semibold text-warn-700" title="Planirani kosi / potrebni kosi iz proizvodnje">
             {formatNum(v.planirano)}/{formatNum(v.potrebno)}
           </span>
@@ -292,6 +293,14 @@ function Kljukica({ status }: { status: KontrolaStatus }) {
     ) : status === "delno" ? (
       <span className={`${osnova} border-warn-400 bg-warn-50 text-warn-700`}>
         <Minus className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
+      </span>
+    ) : status === "pozno" ? (
+      <span className={`${osnova} border-nok-500 bg-nok-50 text-nok-600`}>
+        <Clock className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
+      </span>
+    ) : status === "ne" ? (
+      <span className={`${osnova} border-warn-400 bg-warn-50 text-warn-700`}>
+        <AlertTriangle className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
       </span>
     ) : status === "ni_naloga" ? (
       <span className={`${osnova} border-nok-500 bg-nok-50 text-nok-600`}>

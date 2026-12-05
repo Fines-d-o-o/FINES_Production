@@ -211,3 +211,53 @@ Preverjanje s `planirano_proizvodnja` (1. 12. 2026, 29 šifer 098/099): 21 enaki
 2. 12. 2026: rok ožičenja = rok plošče (krovni - 5) minus čas izdelave plošče (ure E / privzeti zaposleni × ure na dan) minus rezerva "Pred ploščo"; plošča na planu elektra uporabi svoj začetek. Rok plošče je najzgodnejši rok potrebe montaže, ki jo nalog plošče pokrije (dva prehoda izračuna). Šifre 098 se kupujejo (nikoli nimajo naloga, dvojniki 099 ga imajo) in se ne štejejo. Natančnejši rok po zaporedju peči na krovnem (prioritete odprem) ni narejen - uporabnik: "ne bi kompliciral".
 
 Naslednje: faza 3 (uporaba 3-4 tedne, popravki). Montaže ne spreminjaj.
+
+## 12. Vodilni oddelek in pravila pred / med / po (4. 12. 2026, koncept potrjen)
+
+**Povod**: krovni 2472 ima samo 099-10334 (sestav elektronike: M 0,222 h, E 0) in 099-10337 (krmiljenje, ožičenje: P 0,104, M 0,112, E 1,542, T 0,242). Ker ima 10337 montažni normativ, ga privzeto pravilo šteje za vezavo, ki čaka na plan montaže, zato ga v plan elektra ni mogoče dati. Začasna rešitev je izjema "zaloga" za šifro.
+
+**Koncept** (uporabnik: "koncept se mi zdi dober"): vsak nalog se ročno postavi **samo enkrat**, v plan **vodilnega oddelka**. Ostali oddelki dobijo ure izpeljane:
+
+| Razmerje | Pomen | V drugem oddelku |
+|---|---|---|
+| **med** | dela se hkrati z vodilnim | enakomerno čez trajanje postavitve vodilnega (današnja vezava) |
+| **po** | dela se po vodilnem (pakiranje, kontrola) | ocena; točen čas je odvisen od stanja, zato enako kot "med", zamaknjeno za 1 delovni dan |
+| **pred** | mora biti narejeno pred vodilnim | krovni se pojavi v seznamu krovnih tega oddelka z **izračunanim rokom** = začetek vodilnega − rezerva (drugače obarvan); oddelek ga zloži ročno |
+
+- **Vodilni oddelek** = oddelek z največ urami po normativu. Uporabnik potrdil: tudi če ima nalog najprej 0,2 h elektra in nato 2 h montaže, je vodilna montaža, elektro pa se izpelje (ali doda ročno).
+- **Razmerje** privzeto po zaporedju P → E → M → T, popravki s pravili po klasifikaciji in izjemami po šifri (razširitev `fp_elektro_izjeme` na vse oddelke).
+- **Proizvodnja**: v seznamu krovnih so samo nalogi, ki jih vodi proizvodnja (kovinski deli, vrata, tečaji, stranice, polizdelki). Končne peči se pojavijo šele, ko je krovni na planu montaže, z rokom začetek montaže − 3 do 5 dni (simuliran rok, ne ERP). Proizvodnja in montaža si delita isti nalog, plošče elektra pa imajo svoj nalog; obe poti se v seznamu obnašata enako.
+- **Napa** (100, vodi P): razrez, krivljenje, varjenje, sestava v proizvodnji → elektro vezava (med, avtomatsko iz plana proizvodnje) → test → pakiranje spet v proizvodnji.
+
+### Analiza poročanega dela (fp_por_delo, 2026)
+
+Za vsak nalog: okno oddelka = od 10 % do 90 % poročanih ur (operacije v oddelke po `OPERACIJE_ODDELKA`). Drug oddelek je **pred**, če konča pred začetkom vodilnega, **po**, če začne po koncu vodilnega, sicer **med**. Vodilni po normativu.
+
+| Klas. | Vodi | Oddelek | Nalogov | pred | med | po | Predlog pravila |
+|---|---|---|---|---|---|---|---|
+| 100 (peči) | M | E | 210 | 5 | 192 | 13 | **med** (potrjuje vezavo) |
+| 100 (peči) | M | T | 214 | 4 | 163 | 47 | **med** (uporabnik: med; zaenkrat ignoriramo) |
+| 100 (peči) | M | P | 218 | 121 | 94 | 3 | **pred** (glej opombo 1) |
+| 100 (nape) | P | E | 30 | 1 | 17 | 12 | **med** |
+| 100 (nape) | P | M | 47 | 0 | 24 | 23 | **preusmeri v P** (glej opombo 2) |
+| 100 (nape) | P | T | 13 | 0 | 3 | 10 | **po** |
+| 111 | M | E / P | 3 / 4 | | večinoma med | | kot peči |
+| 099 | E | P | 51 | 22 | 24 | 5 | **pred** |
+| 099 | E | M | 7 | 1 | 4 | 2 | **po** (uporabnik: pakiranje, kontrola) |
+| 099 | E | T | 7 | 0 | 0 | 7 | **po** |
+| 099 | M | P | 37 | 27 | 8 | 2 | **pred** |
+| 099 | M | T | 11 | 0 | 2 | 9 | **po** |
+| 099 | M | E | 5 | 1 | 0 | 4 | po (malo podatkov) |
+| 099 | P | M / E / T | 46 / 13 / 6 | 0 | 11 / 4 / 0 | 35 / 9 / 6 | **po** |
+| 097 | P | M | 56 | 0 | 42 | 14 | **med** (sestavljanje polizdelka) |
+
+1. Pri pečeh je 1.972 h proizvodnje na končnem nalogu pred montažo, 742 h (27 %) med montažo in 8 h po njej. To so mali deli in zunanje stranice, ki jih uporabnik omenja. Rok "začetek montaže − rezerva" velja za ves del, kar je na varni strani.
+2. **Preslikava operacij v oddelke ni enoznačna**: operacija 13 "Sestavljanje - splošno" in 20 "Pakiranje" štejeta v montažo, pri nalogih, ki jih vodi proizvodnja, pa ju dela proizvodnja (nape 956 h op. 13 in 34 h op. 20; 097 1.088 h op. 13; 099 545 h). Normativ nape je povprečno P 4,69, M 0,69, E 0,22, T 0,12 (216 šifer), torej ima napa 0,69 h "montaže", ki jo v resnici dela proizvodnja. Potrebna je vrsta pravila **preusmeri** (ure oddelka X se štejejo oddelku Y).
+
+### Odprto
+
+- Kako ločiti nape od peči v klasifikaciji 100: vodilni oddelek po urah ju že loči (peči M, nape P). Ali zadošča, ali je potrebna skupina?
+- Rezerva proizvodnje pred montažo: 3 ali 5 delovnih dni (nastavljivo).
+- Oblika tabele pravil: klasifikacija ali šifra, oddelek, vloga (vodilni / pred / med / po / preusmeri / ne planiraj).
+
+Nadaljevanje (pravila, Montaža P, faze in izvedba): `docs/plan_pravila_oddelkov.md`.

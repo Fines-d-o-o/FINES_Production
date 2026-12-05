@@ -9,6 +9,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "51.05",
+    datum: "5. 12. 2026",
+    spremembe: [
+      "Kontrola plana (montaža in ostali oddelki) ima enake statuse kot kontrola elektra: postavka, ki je na planu, a se plan konča po roku (odprema - zamik), ni več zelena kljukica, ampak rdeča ura »prepozno na planu«. Nalog, ki ni na planu, ima rumen trikotnik namesto praznega kvadratka.",
+      "Vrstice so vedno razvrščene najprej po resnosti (manjka → prepozno → ni na planu → delno → DN → na planu), nato po datumu odpreme - kar je treba vnesti ali popraviti, je na vrhu.",
+    ],
+  },
+  {
     verzija: "51.04",
     datum: "4. 12. 2026",
     spremembe: [
