@@ -103,6 +103,42 @@ export async function lokalniPredogled<T>(sifra?: string): Promise<T> {
   return p as T;
 }
 
+/**
+ * Kje se ident uporablja: izdelek (koren kosovnice) -> količina identa na en kos izdelka (vsi nivoji, seštete veje).
+ * Samo izdelki iz `izdelki` (npr. kode artiklov odprtih nalogov), da se ne nalagajo vse kosovnice.
+ */
+export async function naloziUporabo(sifra: string, izdelki: Set<string>): Promise<Map<string, number>> {
+  const sb = getSupabase();
+  const out = new Map<string, number>();
+  const { data: uvoz, error } = await sb.from("spl_kosovnice_uvozi").select("id").eq("aktiven", true).eq("visible", true).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!uvoz) return out;
+  const polja = "vrstica, izdelek, nivo, risp_sifra, sifra, naziv, klasifikat, vrsta, kolicina";
+  const pojavitve = await fetchAll<KosovnicaVrstica>((od, doV) => sb.from("spl_kosovnice")
+    .select(polja).eq("uvoz_id", uvoz.id).eq("sifra", sifra).gt("nivo", 1).eq("visible", true).order("vrstica").range(od, doV));
+  const ids = [...new Set(pojavitve.map((r) => r.izdelek))];
+  if (!ids.length) return out;
+  const koreni = await fetchAll<KosovnicaVrstica>((od, doV) => sb.from("spl_kosovnice")
+    .select(polja).eq("uvoz_id", uvoz.id).in("izdelek", ids).eq("nivo", 1).eq("visible", true).order("vrstica").range(od, doV));
+  for (const k of koreni) {
+    if (!izdelki.has(k.sifra) || out.has(k.sifra)) continue;
+    const vrstice = await fetchAll<KosovnicaVrstica>((od, doV) => sb.from("spl_kosovnice")
+      .select(polja).eq("uvoz_id", uvoz.id).eq("izdelek", k.izdelek).eq("visible", true).order("vrstica").range(od, doV));
+    let skupaj = 0;
+    const obisci = (v: Vozlisce) => {
+      if (v.nivo > 1 && v.sifra === sifra) skupaj += v.skupaj;
+      else v.otroci.forEach(obisci);
+    };
+    try {
+      obisci(zgradiDrevo(vrstice.map((r) => ({ ...r, kolicina: Number(r.kolicina) }))));
+    } catch {
+      continue;
+    }
+    if (skupaj > 0) out.set(k.sifra, skupaj);
+  }
+  return out;
+}
+
 export async function naloziKosovnico(sifra: string): Promise<Vozlisce | null> {
   const sb = getSupabase();
   const { data: uvoz, error } = await sb.from("spl_kosovnice_uvozi").select("id").eq("aktiven", true).eq("visible", true).maybeSingle();

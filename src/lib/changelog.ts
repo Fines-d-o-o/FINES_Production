@@ -9,6 +9,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    verzija: "51.06",
+    datum: "5. 12. 2026",
+    spremembe: [
+      "Dobavni rok: klik na vrstico polizdelka (096 / 097 / 099) pokaže »Gibanje po datumih« - zaloga danes, kaj pride (odprta naročila, nalogi za izdelavo) in kateri odprti nalogi ga porabijo (ocena po kosovnici: razpisano × na kos − že izdano), s stanjem po vsakem dogodku. Zgoraj povzetek »na zalogi + pride − porabijo = ostane« in datum, ko bi zmanjkalo.",
+      "Opozorilo, če se ocena porabe po kosovnici razlikuje od ERP »Planirana količina (proizvodnja)«, in če ima ident hkrati naročilo in nalog za izdelavo (kooperacija - lahko isti kosi).",
+      "Pojasnilo nad tabelo: izračun velja za dodatno naročilo; pri prestavljanju kosa z obstoječega naloga glej Gibanje. Namig pri Prosto pove, da prihodi niso prišteti.",
+    ],
+  },
+  {
     verzija: "51.05",
     datum: "5. 12. 2026",
     spremembe: [

@@ -4,13 +4,16 @@
 // s statusom materiala (prosta zaloga, proste dobave, ni naročeno / potrebna proizvodnja) in opozorilo, če bi
 // material vzel krovnim nalogom v delovnem planu. Iskanje in filter Material pokažeta seznam po identih
 // (npr. samo kovinski deli 096 / 097 z odprtimi proizvodnimi nalogi). Izračun je v src/lib/dobavniRok.ts.
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Factory, Info, ShieldAlert } from "lucide-react";
 import { formatShort, type IsoDate } from "@/lib/dates";
 import { skupinaSKlasifikatom } from "@/lib/doizdaja";
 import {
+  gibanjePolizdelka,
   izracunajDobavniRok,
   kompletenDR,
+  zacetkiNalogov,
+  type DogodekGibanja,
   primerjavaZNalogom,
   prostiMaterial,
   vsaVozlisca,
@@ -21,7 +24,9 @@ import {
   type VozelDR,
   type Drzitelj,
 } from "@/lib/dobavniRok";
-import { naloziIdente, naloziKosovnico, type Ident, type Vozlisce } from "@/lib/kosovnice";
+import { naloziIdente, naloziKosovnico, naloziUporabo, type Ident, type Vozlisce } from "@/lib/kosovnice";
+import type { IzdajaVrstica } from "@/lib/doizdaja";
+import type { Nalog } from "@/lib/zasedenost";
 import { ujemaIskanje } from "@/lib/iskanje";
 import { opisStanjaMat, resnost, slabse } from "@/lib/pripravljenost";
 import { prenesiTxt, prenesiXlsx } from "@/lib/pripravljenostIzvoz";
@@ -39,6 +44,9 @@ import { BARVA, VrstaRokaZnak, Znacka, datumTxt, kol } from "./pripravljenostZna
 
 const SHRAMBA = "pripravljenost-dobavni-rok";
 const EPS = 1e-6;
+
+/** Podatki za Gibanje polizdelka v podrobnostih vrstice. */
+const GibanjeKontekst = createContext<{ nalogi: Nalog[]; izdaje: IzdajaVrstica[]; zacetek: Map<string, IsoDate> } | null>(null);
 
 /** Filter Material: katere vrstice kosovnice pokaže seznam. */
 type VrstaMat = "vse" | "kovinski" | "sestavi" | "kupljen";
@@ -276,6 +284,14 @@ export function DobavniRok({
           })
         : null,
     [koren, kos, kosOk, prosto, izlSet, skupinaIdenta, emIdenta, podatki, danes],
+  );
+  const gibanjeKontekst = useMemo(
+    () => ({
+      nalogi: podatki.nal.nalogi,
+      izdaje: podatki.izd.vrstice,
+      zacetek: zacetkiNalogov(podatki.postavitve, podatki.nal.nalogi),
+    }),
+    [podatki],
   );
   const primerjava = useMemo(
     () => (koren ? primerjavaZNalogom(vnos.ident, koren, podatki.izd.vrstice) : null),
@@ -516,6 +532,11 @@ export function DobavniRok({
           proizvodnji: njihova prosta zaloga upošteva tudi ERP »Planirana količina (proizvodnja)« (material na vseh odprtih nalogih, tudi
           tistih, ki niso v planu), kar manjka, je »potrebna proizvodnja«. Stolpec Proizvodnja pokaže odprte naloge za polizdelek.
         </p>
+        <p className="text-xs text-ink-600">
+          <b>Prestavljaš kos z obstoječega naloga</b> (npr. del krovnega na prej)? Ta izračun velja za <b>dodatno</b> naročilo - material
+          obstoječega naloga je že med porabo, zato prosto pokaže premalo. Klikni vrstico polizdelka: <b>Gibanje po datumih</b> pokaže
+          zalogo, kaj pride (naročila, izdelava) in katere naloge porabijo, s stanjem po vsakem dogodku.
+        </p>
       </div>
 
       {!vnos.ident ? (
@@ -534,7 +555,7 @@ export function DobavniRok({
         <WarningText>Vpiši število kosov (večje od 0).</WarningText>
       ) : (
         rezultat && (
-          <>
+          <GibanjeKontekst.Provider value={gibanjeKontekst}>
             <Povzetek
               r={rezultat}
               ident={vnos.ident}
@@ -550,7 +571,7 @@ export function DobavniRok({
             ) : (
               <DrevoDR r={rezultat} danes={danes} orodja={orodja} />
             )}
-          </>
+          </GibanjeKontekst.Provider>
         )
       )}
     </>
@@ -862,7 +883,12 @@ function GlavaDR({ sort, naKos = true }: { sort: Razvrscanje<VozelDR, KljucDreve
         <SortTh sort={sort} kljuc="zaloga" desno hint="Zaloga matičnega skladišča">
           Zaloga
         </SortTh>
-        <SortTh sort={sort} kljuc="prosto" desno hint="Zaloga, ki je nalogi v planu (polizdelek: vsi odprti nalogi po ERP) ne potrebujejo">
+        <SortTh
+          sort={sort}
+          kljuc="prosto"
+          desno
+          hint="Zaloga danes, ki je nalogi v planu (polizdelek: vsi odprti nalogi po ERP) ne potrebujejo - brez tega, kar pride"
+        >
           Prosto
         </SortTh>
         <SortTh sort={sort} kljuc="izZaloge" desno hint="Del potrebe, ki ga pokrije prosta zaloga">
@@ -1019,7 +1045,8 @@ function VrsticaDR({
   const otroci = seznam ? [] : vidni(n);
   const odprt = !zaprti.has(n.kljuc);
   const imaPodrobnosti =
-    !n.izloceno && (n.prosto.dobave.length > 0 || n.prosto.drzitelji.length > 0 || n.vIzdelavi.length > 0 || n.prosto.poErp);
+    !n.izloceno &&
+    (n.polizdelek || n.prosto.dobave.length > 0 || n.prosto.drzitelji.length > 0 || n.vIzdelavi.length > 0 || n.prosto.poErp);
   const razprt = podrobno.has(n.kljuc);
   const klik = () => (otroci.length ? preklopiZaprt(n.kljuc) : imaPodrobnosti && preklopiPodrobno(n.kljuc));
   const rezervirano = n.prosto.rezervirano > EPS;
@@ -1075,7 +1102,8 @@ function VrsticaDR({
             <span
               title={[
                 rezervirano && `${kol(n.prosto.rezervirano)} rezervirano za naloge v planu`,
-                n.prosto.poErp && `${kol(n.prosto.rezerviranoErp)} na odprtih nalogih po ERP (Planirana količina proizvodnja)`,
+                n.prosto.poErp &&
+                  `Zaloga ${kol(n.prosto.zaloga)} - porabijo odprti nalogi po ERP ${kol(n.prosto.rezerviranoErp)} = prosto ${kol(n.prosto.prostaZaloga)} (kar je v izdelavi ali naročeno, tu ni prišteto - klikni vrstico za Gibanje po datumih)`,
               ]
                 .filter(Boolean)
                 .join("; ")}
@@ -1250,6 +1278,152 @@ function NalogiIzdelave({ n }: { n: VozelDR }) {
   );
 }
 
+type KljucGibanja = "datum" | "vrsta" | "stevilka" | "krovni" | "opis" | "kolicina" | "stanje";
+const VRSTA_GIBANJA: Record<DogodekGibanja["vrsta"], string> = {
+  zaloga: "Zaloga",
+  narocilo: "Pride - naročilo",
+  izdelava: "Pride - izdelava",
+  poraba: "Porabi nalog",
+};
+
+/** Gibanje polizdelka po datumih: zaloga, kaj pride in kateri odprti nalogi ga porabijo, s stanjem po vsakem dogodku. */
+function GibanjeDR({ n, danes }: { n: VozelDR; danes: IsoDate }) {
+  const ctx = useContext(GibanjeKontekst);
+  const [uporaba, setUporaba] = useState<{ sifra: string; m: Map<string, number> | null; napaka: string } | null>(null);
+  const izdelki = useMemo(
+    () =>
+      new Set(
+        (ctx?.nalogi ?? []).filter((x) => x.razpisana_kolicina - x.izdelana_kolicina > EPS).map((x) => x.koda_artikla),
+      ),
+    [ctx],
+  );
+  useEffect(() => {
+    let preklic = false;
+    naloziUporabo(n.sifra, izdelki)
+      .then((m) => !preklic && setUporaba({ sifra: n.sifra, m, napaka: "" }))
+      .catch((e) => !preklic && setUporaba({ sifra: n.sifra, m: null, napaka: (e as Error).message }));
+    return () => {
+      preklic = true;
+    };
+  }, [n.sifra, izdelki]);
+  const g = useMemo(
+    () =>
+      ctx && uporaba?.sifra === n.sifra && uporaba.m
+        ? gibanjePolizdelka({ n, uporaba: uporaba.m, nalogi: ctx.nalogi, izdaje: ctx.izdaje, zacetek: ctx.zacetek, danes })
+        : null,
+    [ctx, uporaba, n, danes],
+  );
+  const sort = useRazvrscanje<DogodekGibanja, KljucGibanja>({
+    datum: (d) => d.datum ?? "9999",
+    vrsta: (d) => VRSTA_GIBANJA[d.vrsta],
+    stevilka: (d) => d.stevilka,
+    krovni: (d) => d.krovni,
+    opis: (d) => d.opis,
+    kolicina: (d) => (d.vrsta === "poraba" ? -d.kolicina : d.kolicina),
+    stanje: (d) => d.stanje,
+  });
+  return (
+    <div className="flex flex-col gap-1.5 xl:col-span-2">
+      <p className="text-xs font-semibold text-ink-700">Gibanje po datumih - kaj imam, kaj pride in kdo porabi</p>
+      {!uporaba || uporaba.sifra !== n.sifra ? (
+        <Loading />
+      ) : uporaba.napaka ? (
+        <ErrorText>Kosovnic za porabo ni mogoče naložiti: {uporaba.napaka}</ErrorText>
+      ) : (
+        g && (
+          <>
+            <p className="rounded-xl bg-white px-3 py-2 text-sm text-ink-700">
+              Na zalogi <b>{kol(n.prosto.zaloga)}</b> + pride <b>{kol(g.prihodi - n.prosto.zaloga)}</b> − porabijo odprti nalogi{" "}
+              <b>{kol(g.poraba)}</b> = ostane{" "}
+              <b className={g.konec < -EPS ? "text-nok-600" : "text-ok-600"}>{kol(g.konec)}</b>
+              {g.zmanjka !== undefined ? (
+                <span className="text-nok-600">
+                  {" "}
+                  · zmanjka {g.zmanjka ? formatShort(g.zmanjka) : "(nalog brez datuma)"} - vmes manjka material, poglej stolpec Stanje
+                </span>
+              ) : (
+                <span className="text-ok-600"> · ves čas dovolj</span>
+              )}
+              .
+            </p>
+            {Math.abs(g.poraba - g.porabaErp) > EPS && (
+              <WarningText>
+                Poraba je ocena po kosovnici (razpisano × na kos − že izdano): {kol(g.poraba)}. ERP »Planirana količina (proizvodnja)« vodi{" "}
+                {kol(g.porabaErp)} - razlika {kol(g.poraba - g.porabaErp)} je lahko na nalogu, kjer ERP nima vrstice ali je kos zamenjan.
+                Preveri naloge v tabeli.
+              </WarningText>
+            )}
+            {g.dvojno && (
+              <WarningText>
+                Ident ima odprto naročilo in odprt nalog za izdelavo. Če je naročilo kooperacija za isti nalog (npr. varjenje), so to isti
+                kosi in je prihod štet dvakrat.
+              </WarningText>
+            )}
+            <TabelaDrsnik className="overflow-x-auto rounded-xl bg-white">
+              <table className="w-full min-w-[760px] text-sm">
+                <thead className="fp-thead" style={{ position: "static" }}>
+                  <tr className="text-left text-xs font-bold">
+                    <SortTh sort={sort} kljuc="datum" hint="Prihod: rok dobave / začetek v planu ali rok ERP; poraba: začetek v planu, sicer rok ERP">
+                      Datum
+                    </SortTh>
+                    <SortTh sort={sort} kljuc="vrsta">
+                      Kaj
+                    </SortTh>
+                    <SortTh sort={sort} kljuc="stevilka">
+                      Nalog / naročilo
+                    </SortTh>
+                    <SortTh sort={sort} kljuc="krovni">
+                      Krovni
+                    </SortTh>
+                    <SortTh sort={sort} kljuc="opis">
+                      Opis
+                    </SortTh>
+                    <SortTh sort={sort} kljuc="kolicina" desno hint="+ pride, − porabi">
+                      + / −
+                    </SortTh>
+                    <SortTh sort={sort} kljuc="stanje" desno hint="Stanje po dogodku (vrstni red po datumu)">
+                      Stanje
+                    </SortTh>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sort.razvrsti(g.dogodki).map((d, i) => (
+                    <tr key={`${d.vrsta}-${d.stevilka ?? ""}-${i}`} className="border-b border-ink-100 last:border-0">
+                      <td className="whitespace-nowrap px-2 py-1.5 tabular-nums">
+                        <span className={d.datum && d.datum < danes ? "font-semibold text-warn-700" : ""}>{datumTxt(d.datum)}</span>
+                        {d.izvorDatuma && d.izvorDatuma !== "danes" && d.izvorDatuma !== "rok" && (
+                          <span className={`ml-1 text-xs ${d.izvorDatuma === "plan" ? "text-sync-600" : "text-ink-500"}`}>
+                            {d.izvorDatuma}
+                          </span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-2 py-1.5">{VRSTA_GIBANJA[d.vrsta]}</td>
+                      <td className="px-2 py-1.5 font-mono font-semibold">{d.stevilka ?? "–"}</td>
+                      <td className="px-2 py-1.5 font-mono text-ink-600">{d.krovni ?? "–"}</td>
+                      <td className="max-w-96 truncate px-2 py-1.5 text-ink-600" title={d.opis}>
+                        {d.opis}
+                      </td>
+                      <td
+                        className={`whitespace-nowrap px-2 py-1.5 text-right font-semibold tabular-nums ${d.vrsta === "poraba" ? "text-nok-600" : "text-ok-600"}`}
+                      >
+                        {d.vrsta === "poraba" ? "−" : "+"}
+                        {kol(d.kolicina)}
+                      </td>
+                      <td className={`px-2 py-1.5 text-right font-bold tabular-nums ${d.stanje < -EPS ? "text-nok-600" : ""}`}>
+                        {kol(d.stanje)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TabelaDrsnik>
+          </>
+        )
+      )}
+    </div>
+  );
+}
+
 type KljucProsteDobave = "stevilka" | "dobavitelj" | "odprto" | "prosto" | "rok";
 type KljucDrzitelja = "krovni" | "nalog" | "zacetek" | "zaloge" | "dobave";
 
@@ -1271,7 +1445,7 @@ function PodrobnostiDR({ n, danes }: { n: VozelDR; danes: IsoDate }) {
   const p = n.prosto;
   return (
     <div className="grid gap-3 xl:grid-cols-2">
-      {(n.polizdelek || n.vIzdelavi.length > 0) && <NalogiIzdelave n={n} />}
+      {n.polizdelek ? <GibanjeDR n={n} danes={danes} /> : n.vIzdelavi.length > 0 && <NalogiIzdelave n={n} />}
       <div className="flex flex-col gap-1">
         <p className="text-xs font-semibold text-ink-700">Odprta naročila ({p.dobave.length})</p>
         {p.dobave.length === 0 ? (

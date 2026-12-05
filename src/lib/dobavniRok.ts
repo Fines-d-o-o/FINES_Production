@@ -240,6 +240,20 @@ export type DobavniRok = {
   danes: IsoDate;
 };
 
+/** Začetek naloga v planu (kot v Pripravljenosti: postavitev brez izbire nalogov vključuje vse naloge krovnega). */
+export function zacetkiNalogov(postavitve: Postavitev[], nalogi: Nalog[]): Map<string, IsoDate> {
+  const zacetek = new Map<string, IsoDate>();
+  for (const p of postavitve) {
+    if (p.prosta) continue;
+    const vkljuceni = p.nalogi ?? nalogi.filter((n) => (n.krovni_dn ?? n.st_naloga) === p.krovni_dn).map((n) => n.st_naloga);
+    for (const st of vkljuceni) {
+      const z = zacetek.get(st);
+      if (!z || p.datum_zacetka < z) zacetek.set(st, p.datum_zacetka);
+    }
+  }
+  return zacetek;
+}
+
 export function izracunajDobavniRok({
   koren,
   kos,
@@ -281,16 +295,7 @@ export function izracunajDobavniRok({
     if (!x) prostoPolizdelka.set(sifra, (x = { ...p, prostaZaloga: Math.max(0, p.zaloga - p.rezerviranoErp), poErp: true }));
     return x;
   };
-  // Začetek naloga v planu (kot v Pripravljenosti: postavitev brez izbire nalogov vključuje vse naloge krovnega)
-  const zacetek = new Map<string, IsoDate>();
-  for (const p of postavitve) {
-    if (p.prosta) continue;
-    const vkljuceni = p.nalogi ?? nalogi.filter((n) => (n.krovni_dn ?? n.st_naloga) === p.krovni_dn).map((n) => n.st_naloga);
-    for (const st of vkljuceni) {
-      const z = zacetek.get(st);
-      if (!z || p.datum_zacetka < z) zacetek.set(st, p.datum_zacetka);
-    }
-  }
+  const zacetek = zacetkiNalogov(postavitve, nalogi);
   const vIzdelavi = new Map<string, NalogIzdelave[]>();
   for (const n of nalogi) {
     const odprto = n.razpisana_kolicina - n.izdelana_kolicina;
@@ -575,3 +580,129 @@ export const kompletenDR = (r: DobavniRok, datum: (d: IsoDate) => string) =>
         : r.stanje === "zapadel" && r.kompleten === r.danes
           ? "zamuja (rok dobave mimo)"
           : datum(r.kompleten);
+
+// =====================================================================
+// GIBANJE POLIZDELKA (prihodi in poraba po datumih)
+// =====================================================================
+
+/** Dogodek v gibanju: + prihod (zaloga, naročilo, izdelava), - poraba (odprt nalog izdelka po kosovnici). */
+export type DogodekGibanja = {
+  vrsta: "zaloga" | "narocilo" | "izdelava" | "poraba";
+  /** Prihod: rok dobave / začetek v planu ali rok ERP; poraba: začetek v planu, sicer rok ERP. null = ni znano. */
+  datum: IsoDate | null;
+  izvorDatuma: "danes" | "rok" | "plan" | "rok ERP" | null;
+  kolicina: number;
+  stevilka: string | null;
+  krovni: string | null;
+  opis: string;
+  /** Stanje po dogodku. */
+  stanje: number;
+};
+
+export type Gibanje = {
+  dogodki: DogodekGibanja[];
+  prihodi: number;
+  /** Poraba odprtih nalogov po kosovnici (ocena). */
+  poraba: number;
+  /** ERP "Planirana količina (proizvodnja)". */
+  porabaErp: number;
+  /** Stanje po vseh dogodkih. */
+  konec: number;
+  /** Prvi datum, ko stanje pade pod 0 (undefined = ne pade). */
+  zmanjka: IsoDate | null | undefined;
+  /** Ima naročilo in odprt nalog za izdelavo hkrati (lahko gre za iste kose - kooperacija). */
+  dvojno: boolean;
+};
+
+/**
+ * Gibanje polizdelka po datumih: zaloga danes, + odprta naročila (npr. kooperacija) in odprti nalogi, ki ga izdelujejo,
+ * - poraba odprtih nalogov izdelkov, ki ga imajo v kosovnici (razpisano x količina na kos - že izdano na nalog).
+ * Poraba je ocena po kosovnici: ERP "Planirana količina (proizvodnja)" ni razdeljena po nalogih.
+ */
+export function gibanjePolizdelka({
+  n,
+  uporaba,
+  nalogi,
+  izdaje,
+  zacetek,
+  danes,
+}: {
+  n: VozelDR;
+  /** Izdelek -> količina identa na en kos izdelka. */
+  uporaba: Map<string, number>;
+  nalogi: Nalog[];
+  izdaje: IzdajaVrstica[];
+  zacetek: Map<string, IsoDate>;
+  danes: IsoDate;
+}): Gibanje {
+  const p = n.prosto;
+  const izdano = new Map<string, number>();
+  for (const v of izdaje) if (v.ident === n.sifra) izdano.set(v.st_naloga, Math.max(izdano.get(v.st_naloga) ?? 0, v.porabljeno));
+  const dogodki: Omit<DogodekGibanja, "stanje">[] = [
+    { vrsta: "zaloga", datum: danes, izvorDatuma: "danes", kolicina: p.zaloga, stevilka: null, krovni: null, opis: "Na zalogi (matično skladišče)" },
+  ];
+  for (const d of p.dobave)
+    dogodki.push({
+      vrsta: "narocilo",
+      datum: d.rok,
+      izvorDatuma: d.rok ? "rok" : null,
+      kolicina: d.odprto,
+      stevilka: d.stevilka,
+      krovni: null,
+      opis: `Naročilo${d.dobavitelj ? ` · ${d.dobavitelj}` : ""}`,
+    });
+  for (const x of n.vIzdelavi)
+    dogodki.push({
+      vrsta: "izdelava",
+      datum: x.zacetek ?? x.rok,
+      izvorDatuma: x.zacetek ? "plan" : x.rok ? "rok ERP" : null,
+      kolicina: x.kos,
+      stevilka: x.st_naloga,
+      krovni: x.krovni,
+      opis: `Izdelava · ${x.status ?? "brez statusa"}`,
+    });
+  for (const nl of nalogi) {
+    const naKos = uporaba.get(nl.koda_artikla);
+    if (!naKos || nl.razpisana_kolicina - nl.izdelana_kolicina <= EPS) continue;
+    const iz = izdano.get(nl.st_naloga) ?? 0;
+    const q = nl.razpisana_kolicina * naKos - iz;
+    if (q <= EPS) continue;
+    const z = zacetek.get(nl.st_naloga) ?? null;
+    dogodki.push({
+      vrsta: "poraba",
+      datum: z ?? nl.rok_izdelave,
+      izvorDatuma: z ? "plan" : nl.rok_izdelave ? "rok ERP" : null,
+      kolicina: q,
+      stevilka: nl.st_naloga,
+      krovni: nl.krovni_dn ?? nl.st_naloga,
+      opis: `${nl.naziv_artikla ?? nl.koda_artikla} · ${kolTxt(nl.razpisana_kolicina)} kos × ${kolTxt(naKos)}${iz > EPS ? `, že izdano ${kolTxt(iz)}` : ""} · ${nl.status_naloga ?? "brez statusa"}`,
+    });
+  }
+  // Po datumu (pretekli datumi štejejo kot danes, brez datuma zadnji); isti dan najprej prihodi
+  const kdaj = (d: IsoDate | null) => (d === null ? "9999" : d < danes ? danes : d);
+  dogodki.sort(
+    (a, b) =>
+      kdaj(a.datum).localeCompare(kdaj(b.datum)) ||
+      Number(a.vrsta === "poraba") - Number(b.vrsta === "poraba") ||
+      (a.stevilka ?? "").localeCompare(b.stevilka ?? "", "sl", { numeric: true }),
+  );
+  let stanje = 0;
+  let zmanjka: IsoDate | null | undefined = undefined;
+  const out = dogodki.map((d) => {
+    stanje += d.vrsta === "poraba" ? -d.kolicina : d.kolicina;
+    if (stanje < -EPS && zmanjka === undefined) zmanjka = d.datum;
+    return { ...d, stanje };
+  });
+  const vsota = (v: DogodekGibanja["vrsta"][]) => out.filter((d) => v.includes(d.vrsta)).reduce((s, d) => s + d.kolicina, 0);
+  return {
+    dogodki: out,
+    prihodi: vsota(["zaloga", "narocilo", "izdelava"]),
+    poraba: vsota(["poraba"]),
+    porabaErp: p.rezerviranoErp,
+    konec: stanje,
+    zmanjka,
+    dvojno: p.dobave.length > 0 && n.vIzdelavi.length > 0,
+  };
+}
+
+const kolTxt = (x: number) => String(Math.round(x * 1000) / 1000).replace(".", ",");
